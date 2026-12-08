@@ -1,14 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <title>FondPeaceStudio — Autonomous Viral Reel Engine</title>
-  
+
   <!-- PWA & Native App Meta Tags (Android, iOS, iPadOS, macOS, Windows) -->
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#070913">
-  
+
   <!-- Android & General Web App -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="application-name" content="FondPeace Studio">
@@ -20,7 +21,7 @@
   <link rel="apple-touch-icon" href="/static/icon-192.png">
   <link rel="apple-touch-icon" sizes="192x192" href="/static/icon-192.png">
   <link rel="apple-touch-icon" sizes="512x512" href="/static/icon-512.png">
-  
+
   <!-- Windows & Browser Favicons -->
   <meta name="msapplication-TileColor" content="#070913">
   <meta name="msapplication-TileImage" content="/static/icon-192.png">
@@ -30,6 +31,7 @@
 
   <link rel="stylesheet" href="/static/style.css">
 </head>
+
 <body>
 
   <!-- Header -->
@@ -50,26 +52,108 @@
         <span>📱</span>
         <span>Connect Device</span>
       </button>
-      <button id="btn-install-pwa" class="btn-install-app" title="Install as standalone desktop/mobile app" style="display: none;">
+      <button id="btn-install-pwa" class="btn-install-app" title="Install as standalone desktop/mobile app"
+        style="display: none;">
         <span>📲</span>
         <span>Install App</span>
       </button>
     </div>
   </header>
 
-  <!-- Main Studio Layout -->
-  <div class="studio-layout">
+  <!-- Top Workspace Tabs + Quick Engine & Desk Surface Switcher (Default: Classic Safe) -->
+  <div id="top-mode-bar" class="top-mode-bar">
+    <div class="top-workspace-tabs">
+      <button type="button" id="tab-btn-classic" class="workspace-tab-btn active" data-workspace="classic">📱 Classic Studio (Default)</button>
+      <button type="button" id="tab-btn-pro" class="workspace-tab-btn" data-workspace="pro-studio">🎬 Pro 3D &amp; Formats Studio (Live Demos)</button>
+      <a href="/#pro-studio" target="_blank" class="workspace-tab-link" title="Open Pro 3D & Formats Studio in a separate browser tab">↗ New Tab</a>
+    </div>
+    <div class="top-mode-group">
+      <span class="top-mode-lbl">🎬 Mode:</span>
+      <button type="button" class="top-mode-pill active" data-engine="classic" title="Standard Browser Scrolling Reel">🖥️ Classic Default</button>
+      <button type="button" class="top-mode-pill" data-engine="carrera3d" title="Three.js 3D Tactile Desk & Holographic Stickers">✨ 3D Tactile Desk</button>
+      <button type="button" class="top-mode-pill" data-engine="cinema3d_phone" title="3D Titanium Phone & Orbiting Bento Cards">📱 3D Phone Stage</button>
+      <button type="button" class="top-mode-pill" data-engine="cabinet_3d" title="Ground-Up 3D Architectural Glass Tower (18 UI/UX Repos or Any Repo/Site)">🏢 3D Glass Tower</button>
+      <button type="button" class="top-mode-pill" data-engine="onetake_map" title="OneTake Continuous Transit-Map World & Live Widgets">🗺️ OneTake Transit Map</button>
+      <button type="button" class="top-mode-pill" data-engine="printfilm" title="Swiss Editorial Broadsheet & 35mm Filmstrip">🎞️ 35mm PrintFilm</button>
+      <button type="button" class="top-mode-pill" data-engine="dramaclaw" title="Manga/Comic Storyboard & Dual Expressive Actors">🎭 Manga DramaClaw</button>
+      <button type="button" class="top-mode-pill" data-engine="aseprite_retro" title="Retro Pixel CRT Terminal & Aseprite Hero">🕹️ Pixel CRT</button>
+      <button type="button" class="top-mode-pill" data-engine="editorial" title="Claude Warm Cream Paper Editorial Motion">📜 Claude Editorial</button>
+      <button type="button" class="top-mode-pill" data-engine="stickman" title="Whiteboard Ink & Stickman Vignettes">✏️ Whiteboard</button>
+      <button type="button" class="top-mode-pill" data-engine="carousel3d" title="Ivory 3D Stage Cuboid & Deck">🧊 Ivory 3D</button>
+      <button type="button" class="top-mode-pill" data-engine="cyber" title="Dark Cyber Neon Bento">🖤 Cyber</button>
+    </div>
+    <div class="top-mode-group">
+      <span class="top-mode-lbl">🎨 Desk BG:</span>
+      <button type="button" class="top-bg-pill active" data-bg="claude-paper" title="Warm Claude Cream Paper">✨ Claude Paper</button>
+      <button type="button" class="top-bg-pill" data-bg="studio-walnut" title="Carrera Espresso Walnut Desk">🪵 Walnut 3D</button>
+      <button type="button" class="top-bg-pill" data-bg="pastel-aurora" title="Pastel Aurora Gradient">🌈 Aurora</button>
+      <button type="button" class="top-bg-pill" data-bg="midnight-oled" title="Midnight OLED">🌑 Midnight</button>
+    </div>
+  </div>
+
+  <!-- Main Studio Layout (Classic Default View) -->
+  <div id="classic-studio-wrap" class="studio-layout">
 
     <!-- Left Panel: Trending Hub -->
     <section class="panel" id="panel-trending">
       <div class="panel-header">
         <span class="panel-title">🔥 GitHub Trending Hub</span>
-        <button id="btn-refresh-trending" class="btn-secondary" title="Fetch fresh daily trending repos">🔄 Refresh</button>
+        <button id="btn-refresh-trending" class="btn-secondary" title="Fetch fresh daily trending repos">🔄
+          Refresh</button>
       </div>
 
       <div class="search-box">
-        <input type="text" id="custom-repo-input" class="input-styled" placeholder="Paste GitHub URL (e.g. https://github.com/...)">
+        <input type="text" id="custom-repo-input" class="input-styled"
+          placeholder="GitHub URL OR Any Website URL (e.g. falconspido.com)">
         <button id="btn-load-custom" class="btn-primary">✨ Import</button>
+      </div>
+      <div style="margin-bottom:8px;">
+        <button type="button" id="btn-preset-uiux18" class="brand-preset-btn"
+          style="width:100%; padding:7px 10px; font-size:11.5px; font-weight:700; border-color:rgba(253,230,138,0.55); color:#fde68a;"
+          title="Load All 18 UI/UX Pro Repos Pack into the 3D Architectural Glass Tower">🏢 Load 18 UI/UX Design Tower Pack (3D Glass Tower)</button>
+      </div>
+
+      <!-- Phase 7 & 8: Compact Batch Multi-Reel Queue Bar -->
+      <div id="batch-queue-bar" class="batch-queue-bar">
+        <div class="batch-queue-top">
+          <span class="batch-queue-title">🎬 Batch Queue (<span id="batch-queue-count">0</span>)</span>
+          <div style="display:flex; gap:5px; align-items:center;">
+            <button type="button" id="btn-batch-top3" class="brand-preset-btn" title="Select Top 3 cards">☑ Top
+              3</button>
+            <button type="button" id="btn-batch-paste-toggle" class="brand-preset-btn"
+              title="Paste multiple URLs or repos">📋 Paste</button>
+            <button type="button" id="btn-batch-clear" class="brand-preset-btn" title="Clear queue">Clear</button>
+          </div>
+        </div>
+        <div id="batch-paste-box" style="display:none; margin-top:7px;">
+          <textarea id="batch-paste-input" class="textarea-styled" rows="3"
+            placeholder="Paste multiple GitHub repos or Website URLs (1 per line)&#10;e.g. https://falconspido.com&#10;sherlock-project/sherlock"
+            style="font-size:11px; padding:7px 9px;"></textarea>
+          <button type="button" id="btn-batch-paste-add" class="btn-primary"
+            style="margin-top:5px; width:100%; justify-content:center; padding:6px 10px; font-size:11px;">➕ Add All to
+            Queue</button>
+        </div>
+        <div id="batch-status-list" class="batch-status-list" style="display:none;"></div>
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <button type="button" id="btn-batch-render" class="btn-secondary"
+            style="flex:1; padding:7px 10px; font-size:11.5px; font-weight:700;" disabled>🚀 Batch Render
+            Selected</button>
+          <button type="button" id="btn-batch-cancel" class="btn-secondary"
+            style="display:none; padding:7px 10px; font-size:11.5px; color:#fca5a5; border-color:rgba(248,113,113,0.45);">⏹
+            Stop</button>
+        </div>
+      </div>
+
+      <!-- Phase 4 Helper: Multi-Source Discovery Tabs -->
+      <div id="trending-source-tabs" class="hub-source-tabs" role="tablist" aria-label="Trend Feed Sources">
+        <button type="button" class="hub-source-tab active" data-source="github"
+          title="GitHub Daily Trending Repositories">🔥 GitHub</button>
+        <button type="button" class="hub-source-tab" data-source="huggingface"
+          title="Hugging Face Trending Spaces, Papers & Models">🤗 HF AI</button>
+        <button type="button" class="hub-source-tab" data-source="hackernews"
+          title="Hacker News Top & Show HN Launches">🟧 HN</button>
+        <button type="button" class="hub-source-tab" data-source="reddit" title="Reddit AI & Open-Source Discussions">🤖
+          Reddit</button>
       </div>
 
       <div id="trending-list-container" class="trending-list">
@@ -85,15 +169,20 @@
       <div class="panel-header" style="width: 100%;">
         <span class="panel-title">📱 9:16 Reel Live Canvas</span>
         <div style="display: flex; gap: 8px; align-items: center;">
-          <button id="btn-toggle-center-video" class="btn-secondary" style="display: none; padding: 3px 8px; font-size: 11px; color: var(--accent-green); border-color: rgba(16, 185, 129, 0.4);">▶️ Watch Video</button>
+          <button id="btn-toggle-center-video" class="btn-secondary"
+            style="display: none; padding: 3px 8px; font-size: 11px; color: var(--accent-green); border-color: rgba(16, 185, 129, 0.4);">▶️
+            Watch Video</button>
           <span style="font-size: 11px; color: var(--text-muted);" id="badge-drag-hint">Drag badge anywhere</span>
         </div>
       </div>
 
       <!-- 360x640 scaled preview of 720x1280 stage -->
       <div id="canvas-stage" class="canvas-wrapper">
+        <div id="preview-engine-badge" class="preview-engine-badge">🖥️ CLASSIC</div>
+        <div id="classic-engine-preview" class="classic-engine-preview" style="display:none;"></div>
         <!-- Live Center Video Player (Fills full 360x640 phone canvas with zero shrinking) -->
-        <video id="center-video-player" class="center-video-canvas" controls autoplay loop playsinline style="display: none; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; border-radius: 20px; z-index: 900;"></video>
+        <video id="center-video-player" class="center-video-canvas" controls autoplay loop playsinline
+          style="display: none; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; border-radius: 20px; z-index: 900;"></video>
         <div class="mockup-inner">
           <div class="mock-titlebar">
             <div style="display:flex; gap:4px;">
@@ -101,26 +190,34 @@
               <span style="width:6px; height:6px; border-radius:50%; background:#ffbd2e; display:inline-block;"></span>
               <span style="width:6px; height:6px; border-radius:50%; background:#27c93f; display:inline-block;"></span>
             </div>
-            <div class="mock-tab" id="preview-tab-name">GitHub - DietrichGebert/ponytail</div>
+            <div class="mock-tab" id="preview-tab-name">Ponytail · Showcase</div>
           </div>
           <div class="mock-addressbar">
-            <div class="mock-url" id="preview-address-url">github.com/DietrichGebert/ponytail#readme</div>
+            <div class="mock-url" id="preview-address-url">🔒 Comment "PONYTAIL" for link · falconspido.com</div>
           </div>
-          <div class="mock-subtabs">
+          <div class="mock-subtabs" id="preview-subtabs">
             <span style="color:#fff; font-weight:700; border-bottom:1.5px solid #f78166;">README</span>
             <span>Contributing</span>
             <span>License</span>
           </div>
           <div class="mock-content" id="preview-mock-content">
             <h1 id="preview-repo-title">Ponytail</h1>
-            <p id="preview-repo-tagline" style="text-align:center; color:#58a6ff; font-weight:600;">The lazy senior dev inside your AI agent.</p>
+            <p id="preview-repo-tagline" style="text-align:center; color:#58a6ff; font-weight:600;">The lazy senior dev
+              inside your AI agent.</p>
             <div style="display:flex; gap:4px; justify-content:center; margin:8px 0;">
-              <span id="preview-stars-badge" style="background:#238636; color:#fff; padding:2px 6px; border-radius:4px; font-size:8px;">★ 154,484</span>
-              <span id="preview-today-badge" style="background:#1f6feb; color:#fff; padding:2px 6px; border-radius:4px; font-size:8px;">+1,894 today</span>
-              <span id="preview-lang-badge" style="background:#30363d; color:#fff; padding:2px 6px; border-radius:4px; font-size:8px;">JavaScript</span>
+              <span id="preview-stars-badge"
+                style="background:#238636; color:#fff; padding:2px 6px; border-radius:4px; font-size:8px;">★
+                154,484</span>
+              <span id="preview-today-badge"
+                style="background:#1f6feb; color:#fff; padding:2px 6px; border-radius:4px; font-size:8px;">+1,894
+                today</span>
+              <span id="preview-lang-badge"
+                style="background:#30363d; color:#fff; padding:2px 6px; border-radius:4px; font-size:8px;">JavaScript</span>
             </div>
-            <p id="preview-repo-desc">Makes your AI agent think like the laziest senior dev in the room. The best code is the code you never wrote.</p>
-            <div id="preview-cmd-badge" style="background:#161b22; padding:6px; border-radius:6px; border:1px solid #30363d; font-family:monospace; margin-top:8px;">
+            <p id="preview-repo-desc">Makes your AI agent think like the laziest senior dev in the room. The best code
+              is the code you never wrote.</p>
+            <div id="preview-cmd-badge"
+              style="background:#161b22; padding:6px; border-radius:6px; border:1px solid #30363d; font-family:monospace; margin-top:8px;">
               $ git clone https://github.com/DietrichGebert/ponytail.git
             </div>
           </div>
@@ -128,22 +225,25 @@
 
         <!-- Hormozi Subtitles Preview -->
         <div class="mock-captions">
-          <div class="mock-caption-box">
-            YOUR <span style="color: #ffe600;">AI AGENT</span>
+          <div id="preview-caption-box" class="mock-caption-box">
+            YOUR <span id="preview-caption-hl" style="color: #ffe600;">AI AGENT</span>
           </div>
         </div>
 
+        <!-- Magnetic Center Snap Guide (Visible while dragging near horizontal center) -->
+        <div id="canvas-center-guide"></div>
+
         <!-- INTERACTIVE DRAGGABLE BRANDING ELEMENT -->
-        <div id="draggable-branding" style="left: 235px; top: 590px;">
+        <div id="draggable-branding" style="left: 130px; top: 3px;">
           <div class="branding-pill" id="preview-brand-element">
             <span class="branding-dot"></span>
-            <span id="preview-brand-text">@FondPeace</span>
+            <span id="preview-brand-text">falconspido.com</span>
           </div>
         </div>
       </div>
 
       <div class="branding-pos-readout" id="pos-readout">
-        📍 Branding Position: X: 490px | Y: 1210px (Scale: 720x1280)
+        📍 Branding: X: 260px | Y: 6px | Scale: 1.20x (720x1280)
       </div>
     </section>
 
@@ -160,7 +260,8 @@
             <span id="selected-repo-rank" class="repo-rank-pill">#1 Trending</span>
             <span id="selected-repo-lang" class="repo-lang-pill">💻 JavaScript</span>
           </div>
-          <a id="selected-repo-link" href="https://github.com/DietrichGebert/ponytail" target="_blank" rel="noopener noreferrer" class="repo-gh-link">
+          <a id="selected-repo-link" href="https://github.com/DietrichGebert/ponytail" target="_blank"
+            rel="noopener noreferrer" class="repo-gh-link">
             🔗 Open GitHub ↗
           </a>
         </div>
@@ -170,22 +271,86 @@
         </p>
         <div class="selected-repo-stats">
           <div class="stat-chip">
-            <span class="stat-label">Momentum</span>
+            <span class="stat-label" id="selected-stat-label-1">Momentum</span>
             <span id="selected-repo-today" class="stat-val highlight-green">📈 +1,894 today</span>
           </div>
           <div class="stat-chip">
-            <span class="stat-label">Total Stars</span>
+            <span class="stat-label" id="selected-stat-label-2">Total Stars</span>
             <span id="selected-repo-stars" class="stat-val highlight-yellow">★ 155,136</span>
           </div>
           <div class="stat-chip">
-            <span class="stat-label">Quickstart</span>
+            <span class="stat-label" id="selected-stat-label-3">Quickstart</span>
             <button id="btn-copy-clone-cmd" class="btn-copy-chip" title="Copy clone command">📋 Copy Clone</button>
           </div>
         </div>
       </div>
 
+      <!-- [PRO_MOTION_HOOK] Visual Render Engine & Script Language -->
+      <div class="control-group branding-control-card" style="margin-bottom: 10px;">
+        <div class="studio-grid-2">
+          <div>
+            <label class="control-label">✨ Visual Engine</label>
+            <select id="select-visual-engine" class="select-styled">
+              <option value="classic" selected>🖥️ Classic Browser (Default)</option>
+              <option value="carrera3d">✨ 3D Tactile Desk World (Carrera Three.js)</option>
+              <option value="cinema3d_phone">📱 3D Titanium Phone &amp; Orbiting Bento (Three.js)</option>
+              <option value="cabinet_3d">🏢 3D Glass Tower — Ground-Up UI/UX Showcase (18 Repos / Repo)</option>
+              <option value="onetake_map">🗺️ OneTake Transit Map — Continuous Map + Live Widgets</option>
+              <option value="printfilm">🎞️ 35mm PrintFilm — Swiss Broadsheet &amp; Sprockets</option>
+              <option value="dramaclaw">🎭 Manga DramaClaw — Comic Panels &amp; Actors</option>
+              <option value="aseprite_retro">🕹️ Pixel CRT — Retro OS Terminal &amp; Aseprite</option>
+              <option value="editorial">✨ Claude Paper — Warm Editorial</option>
+              <option value="stickman">✏️ Whiteboard Story — Ink & Sticky</option>
+              <option value="carousel3d">🎞️ Ivory 3D Stage — Cuboid & Deck</option>
+              <option value="cyber">🖤 Cyber Dark — Neon Bento</option>
+            </select>
+          </div>
+          <div>
+            <label class="control-label">🌐 Script Language</label>
+            <select id="select-script-lang" class="select-styled">
+              <option value="english" selected>🇺🇸 English (Global)</option>
+              <option value="hinglish">🇮🇳 Hinglish (Viral India)</option>
+            </select>
+          </div>
+        </div>
+        <div class="studio-grid-2" style="margin-top:8px;">
+          <div>
+            <label class="control-label">🤖 Character Mascot</label>
+            <select id="select-mascot-mode" class="select-styled">
+              <option value="auto" selected>✨ Auto Match</option>
+              <option value="sketch">🎨 Ink Sketch Actor</option>
+              <option value="pixel">🕹️ Aseprite Pixel Hero</option>
+              <option value="zeke">🧢 Red Beanie Zeke</option>
+              <option value="bot">🤖 AI Cyber Bot</option>
+              <option value="classic">🖊️ Classic Stickman</option>
+              <option value="none">🚫 Off (Stage Only)</option>
+            </select>
+          </div>
+          <div>
+            <label class="control-label">🎬 Camera & Film FX</label>
+            <select id="select-fx-preset" class="select-styled">
+              <option value="auto" selected>✨ Auto Dynamic</option>
+              <option value="studio_bloom">🌸 EffectCraft Studio Bloom + Lottie</option>
+              <option value="kinetic_prism">💎 EffectCraft Kinetic Prism + Swipe</option>
+              <option value="lemo_cinema">✨ Lemo Cinema Particles</option>
+              <option value="vhs_rgb">📼 90s VHS + RGB Glitch</option>
+              <option value="halftone_pop">💥 Halftone Pop Art</option>
+              <option value="light_leak">🌅 Light Leak Cinema</option>
+              <option value="film_zoom">🎥 Warm Film Vignette</option>
+              <option value="crt_glitch">⚡ CRT Scanlines + Glitch</option>
+              <option value="clean">🧼 Clean Zero-Filter</option>
+            </select>
+          </div>
+        </div>
+        <label
+          style="display:flex; align-items:center; gap:7px; font-size:11px; color:var(--text-muted); margin-top:8px; cursor:pointer;">
+          <input type="checkbox" id="audio-fx-check" checked>
+          <span>🔊 Pro Motion Stereo SFX + Ducked Beat (-15 LUFS)</span>
+        </label>
+      </div>
+
       <!-- Voice & Emotion -->
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+      <div class="studio-grid-2">
         <div class="control-group">
           <label class="control-label">🎙️ DeepMind Studio Voice</label>
           <select id="select-voice" class="select-styled">
@@ -194,6 +359,7 @@
             <option value="Zephyr">⚡ Zephyr (Gen-Z Fast-Paced Viral)</option>
             <option value="Kore">🌸 Kore (Calm Explainer)</option>
             <option value="Charon">🎬 Charon (Deep Cinematic Authority)</option>
+            <option value="voicestudio">🎙️ Local VoiceStudio (If Running :3900)</option>
           </select>
         </div>
 
@@ -219,21 +385,170 @@
         </div>
       </div>
 
-      <!-- Draggable Branding Settings -->
-      <div class="control-group" style="background: rgba(0,0,0,0.3); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-          <label class="control-label">✨ Custom Branding (Draggable)</label>
-          <label style="font-size: 11px; display: flex; align-items: center; gap: 4px; cursor: pointer;">
-            <input type="checkbox" id="brand-enabled-check" checked> Enable Branding
-          </label>
+      <!-- Phase 8: Stage Background Aura & Caption Theme -->
+      <div class="studio-grid-2">
+        <div class="control-group">
+          <label class="control-label">🎨 Background / Claude Theme (All Modes)</label>
+          <select id="select-bg-theme" class="select-styled">
+            <option value="claude-paper" selected>✨ Claude Cream Paper (Warm Default)</option>
+            <option value="studio-walnut">🪵 Dark Studio Walnut Desk (Carrera 3D)</option>
+            <option value="pastel-aurora">🌈 Pastel Aurora</option>
+            <option value="midnight-oled">🌑 Midnight OLED</option>
+            <option value="cyber-purple">🔮 Cyber Grid Purple</option>
+            <option value="sunset-fire">🔥 Sunset Gradient</option>
+            <option value="emerald-tech">💎 Emerald Tech</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label">💬 Caption Style</label>
+          <select id="select-caption-style" class="select-styled">
+            <option value="hormozi-classic" selected>⚡ Hormozi Classic (Default)</option>
+            <option value="capcut-yellow-block">🟨 CapCut Yellow Block</option>
+            <option value="capcut-green-slam">💚 Iman Green Slam</option>
+            <option value="neon-cyan">💎 Neon Cyan Glow</option>
+            <option value="minimal-stroke">🎬 CapCut Clean Stroke</option>
+            <option value="clean-white">🤍 Apple Clean Pill</option>
+            <option value="capcut-bold-italic">🔥 Velocity Bold Italic</option>
+            <option value="capcut-comic-pop">💥 Comic Pop 3D</option>
+            <option value="capcut-pastel-glass">🫧 Pastel Frosted Glass</option>
+            <option value="capcut-cyber-terminal">💻 Cyberpunk Terminal</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- CapCut Live Caption Text Styles Gallery -->
+      <div class="control-group branding-control-card caption-control-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px;">
+          <label class="control-label">🎬 CapCut Caption Designs (10 Live Styles)</label>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span id="caption-active-design-label" style="font-size: 11px; color: #fde68a; font-weight: 700;">Hormozi
+              Classic (Default)</span>
+            <button type="button" id="btn-reset-caption-default" class="brand-preset-btn"
+              title="Reset caption style to Hormozi Classic Default">↺ Default</button>
+          </div>
+        </div>
+        <div id="caption-design-gallery" class="caption-design-gallery"></div>
+      </div>
+
+      <!-- Draggable & Resizable Branding Settings -->
+      <div class="control-group branding-control-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px;">
+          <label class="control-label">✨ Branding Badge (10 Live Designs)</label>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button type="button" id="btn-reset-brand-defaults" class="brand-preset-btn"
+              title="Reset branding to falconspido.com + Classic Dark Top Center">↺ Reset</button>
+            <label style="font-size: 11px; display: flex; align-items: center; gap: 4px; cursor: pointer;">
+              <input type="checkbox" id="brand-enabled-check" checked> Enable Branding
+            </label>
+          </div>
         </div>
 
         <div style="display: flex; gap: 8px; margin-bottom: 8px;">
-          <input type="text" id="brand-text-input" class="input-styled" value="@FondPeace" placeholder="Channel / Brand Text">
-          <label class="btn-secondary" style="display: flex; align-items: center; gap: 4px; cursor: pointer;">
+          <input type="text" id="brand-text-input" class="input-styled" value="falconspido.com"
+            placeholder="Channel / Website Brand Text">
+          <label class="btn-secondary"
+            style="display: flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap;">
             🖼️ Logo
             <input type="file" id="logo-file-input" accept="image/*" style="display:none;">
           </label>
+        </div>
+
+        <!-- Logo Mode Controls (shown when custom logo is uploaded) -->
+        <div id="logo-mode-row" style="display: none; gap: 6px; align-items: center; margin-bottom: 8px;">
+          <button type="button" class="brand-preset-btn active" id="btn-logo-only">🖼️ Logo Only</button>
+          <button type="button" class="brand-preset-btn" id="btn-logo-text">✨ Logo + Text</button>
+          <button type="button" class="brand-preset-btn" id="btn-clear-logo"
+            style="margin-left:auto; color:#fca5a5; border-color:rgba(248,113,113,0.4);">✕ Clear Logo</button>
+        </div>
+
+        <!-- 10 Live Visual Design Cards (Click to preview & render) -->
+        <div
+          style="font-size: 11px; color: var(--text-muted); margin-bottom: 4px; display:flex; justify-content:space-between;">
+          <span>🎨 Badge Design (Live Demo Gallery)</span>
+          <span id="brand-active-design-label" style="color:#c7d2fe; font-weight:700;">Classic Dark (Default)</span>
+        </div>
+        <div id="brand-design-gallery" class="brand-design-gallery"></div>
+
+        <!-- Size & Opacity Sliders -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0;">
+          <div>
+            <div
+              style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted); margin-bottom:3px;">
+              <span>🔍 Badge / Logo Size</span>
+              <span id="brand-scale-val" style="color:#c7d2fe; font-weight:700;">1.20x</span>
+            </div>
+            <input type="range" id="brand-scale-slider" class="slider-styled" min="0.6" max="2.2" value="1.2"
+              step="0.05">
+          </div>
+          <div>
+            <div
+              style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted); margin-bottom:3px;">
+              <span>💧 Opacity</span>
+              <span id="brand-opacity-val" style="color:#c7d2fe; font-weight:700;">95%</span>
+            </div>
+            <input type="range" id="brand-opacity-slider" class="slider-styled" min="0.3" max="1.0" value="0.95"
+              step="0.05">
+          </div>
+        </div>
+
+        <!-- Font & Custom Color Controls -->
+        <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap;">
+          <select id="brand-font-select" class="select-styled"
+            style="flex: 1; min-width: 120px; padding: 5px 8px; font-size: 11px;">
+            <option value="sans" selected>🔤 Modern Clean</option>
+            <option value="mono">💻 Tech Mono</option>
+            <option value="caps">🔠 Bold Uppercase</option>
+            <option value="serif">📰 Classic Serif</option>
+          </select>
+          <div class="brand-color-swatches" id="brand-color-swatches">
+            <button type="button" class="color-chip active" data-color="" title="Theme Auto Color"
+              style="background:linear-gradient(135deg,#334155,#6366f1);color:#fff;font-size:9px;width:auto;padding:0 6px;">Auto</button>
+            <button type="button" class="color-chip" data-color="#ffffff" title="White"
+              style="background:#ffffff;"></button>
+            <button type="button" class="color-chip" data-color="#38bdf8" title="Sky Cyan"
+              style="background:#38bdf8;"></button>
+            <button type="button" class="color-chip" data-color="#fde68a" title="Gold"
+              style="background:#fde68a;"></button>
+            <button type="button" class="color-chip" data-color="#4ade80" title="Neon Green"
+              style="background:#4ade80;"></button>
+            <button type="button" class="color-chip" data-color="#f472b6" title="Pink"
+              style="background:#f472b6;"></button>
+            <input type="color" id="brand-color-picker" value="#ffffff" title="Custom Text Color"
+              class="brand-color-input">
+          </div>
+        </div>
+
+        <!-- Quick Snap Position Presets -->
+        <div class="brand-preset-group">
+          <button type="button" class="brand-preset-btn active" data-preset="top-center"
+            title="Center above Chrome window">⬆️ Top Center</button>
+          <button type="button" class="brand-preset-btn" data-preset="top-left" title="Top Left">↖️ Left</button>
+          <button type="button" class="brand-preset-btn" data-preset="top-right" title="Top Right">↗️ Right</button>
+          <button type="button" class="brand-preset-btn" data-preset="center-watermark" title="Center watermark">🎯
+            Center</button>
+          <button type="button" class="brand-preset-btn" data-preset="bottom-safe" title="Safe zone above controls">⬇️
+            Bottom Safe</button>
+        </div>
+      </div>
+
+      <!-- Script Mode Toggle: Repo Viral vs Website Traffic & Promo -->
+      <div class="control-group script-mode-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <label class="control-label">🎯 AI Script Goal & CTA Mode</label>
+          <button id="btn-regen-script" type="button" class="btn-secondary" style="padding:3px 9px; font-size:11px;"
+            title="Regenerate script in selected mode">✨ Regenerate</button>
+        </div>
+        <div class="mode-toggle-group">
+          <button type="button" class="mode-pill active" id="mode-btn-repo" data-mode="repo">🔥 Repo Viral (Stars +
+            Comment)</button>
+          <button type="button" class="mode-pill" id="mode-btn-promo" data-mode="promo">🌐 Website Traffic &
+            Promo</button>
+        </div>
+        <div id="promo-url-row" style="display:none; margin-top:8px; gap:8px; align-items:center;">
+          <span style="font-size:11px; color:var(--text-muted); white-space:nowrap;">CTA Site:</span>
+          <input type="text" id="promo-url-input" class="input-styled" value="falconspido.com"
+            placeholder="Destination CTA site (e.g. falconspido.com)" style="padding:8px 12px; font-size:12.5px;">
         </div>
       </div>
 
@@ -243,19 +558,28 @@
           <label class="control-label">📝 Voiceover Script (Spoken)</label>
           <span style="font-size: 11px; color: var(--text-muted);" id="script-word-count">~70 words</span>
         </div>
-        <textarea id="script-textarea" class="textarea-styled" rows="3" placeholder="Click any trending repo to generate script..."></textarea>
+        <textarea id="script-textarea" class="textarea-styled" rows="3"
+          placeholder="Click any trending repo or import a URL to generate script..."></textarea>
+        <div id="classic-scene-sync-strip" style="display:none; margin-top:6px; grid-template-columns:repeat(auto-fit,minmax(135px,1fr)); gap:6px;"></div>
       </div>
 
       <!-- Full Instagram Caption -->
       <div class="control-group">
         <div style="display:flex; justify-content: space-between; align-items:center;">
           <label class="control-label">📄 Post Caption & 25+ Hashtags</label>
-          <button id="btn-copy-caption" class="btn-secondary" style="padding: 4px 8px; font-size: 11px;">📋 Copy Caption</button>
+          <button id="btn-copy-caption" class="btn-secondary" style="padding: 4px 8px; font-size: 11px;">📋 Copy
+            Caption</button>
         </div>
-        <textarea id="caption-textarea" class="textarea-styled" rows="4" placeholder="Full caption with bullets and viral hashtags..."></textarea>
+        <textarea id="caption-textarea" class="textarea-styled" rows="4"
+          placeholder="Full caption with bullets and viral hashtags..."></textarea>
       </div>
 
-      <!-- Render Action & Progress -->
+      <!-- Optional Windows Downloads Sync + Render Action -->
+      <label
+        style="display:flex; align-items:center; gap:8px; font-size:11.5px; color:var(--text-muted); margin-bottom:8px; cursor:pointer;">
+        <input type="checkbox" id="sync-downloads-check">
+        <span>📥 Also auto-save a copy to Windows Downloads folder</span>
+      </label>
       <button id="btn-render-reel" class="btn-cta">
         <span>🚀 Render Viral Reel (9:16 MP4)</span>
       </button>
@@ -279,18 +603,24 @@
       <div id="video-output-box" class="video-preview-box" style="display: none;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <span style="font-weight:700; font-size:13px; color:var(--accent-green);">🎉 Viral Reel Generated!</span>
-          <a id="btn-download-video" href="#" download class="btn-primary" style="padding:6px 12px; font-size:12px;">⬇️ Download MP4</a>
+          <a id="btn-download-video" href="#" download class="btn-primary" style="padding:6px 12px; font-size:12px;">⬇️
+            Download MP4</a>
         </div>
         <video id="final-video-player" class="video-player" controls autoplay loop playsinline></video>
       </div>
 
       <!-- Recent Rendered Reels Gallery -->
-      <div id="recent-videos-section" style="margin-top: 18px; border-top: 1px solid var(--border-color); padding-top: 14px;">
+      <div id="recent-videos-section"
+        style="margin-top: 18px; border-top: 1px solid var(--border-color); padding-top: 14px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <span style="font-weight:700; font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">📁 Recent Exported Reels</span>
-          <button id="btn-refresh-videos" class="btn-secondary" style="padding:3px 8px; font-size:11px;">🔄 Refresh</button>
+          <span
+            style="font-weight:700; font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">📁
+            Recent Exported Reels</span>
+          <button id="btn-refresh-videos" class="btn-secondary" style="padding:3px 8px; font-size:11px;">🔄
+            Refresh</button>
         </div>
-        <div id="recent-videos-list" style="display:flex; flex-direction:column; gap:6px; max-height:150px; overflow-y:auto;">
+        <div id="recent-videos-list"
+          style="display:flex; flex-direction:column; gap:6px; max-height:150px; overflow-y:auto;">
           <!-- Dynamically populated -->
         </div>
       </div>
@@ -298,6 +628,324 @@
     </section>
 
   </div>
+
+  <!-- Dedicated Pro 3D & Multi-Format Visual Showcase Tab (Accessible via Header Tab or /#pro-studio) -->
+  <section id="pro-studio-view" class="pro-studio-view" style="display: none;">
+    <div class="pro-studio-topbar">
+      <div class="pro-studio-heading">
+        <h2>🎬 Pro 3D &amp; Multi-Format Director</h2>
+        <p>Har format ka live animated visual design dekho — apna format, background, voice, language, mascot aur FX choose karke crisp 1080p HD MP4 banao.</p>
+      </div>
+      <div class="pro-target-bar">
+        <span id="pro-target-pill" class="pro-target-pill">🎯 Target: Select repo or import website URL</span>
+        <select id="pro-select-target" class="select-styled" style="min-width: 210px; max-width: 260px;" title="Quick-switch between 18 UI/UX Tower Pack or any trending repo">
+          <option value="">🎯 Quick Pick Target...</option>
+          <option value="studio:uiux-18">🏢 18 UI/UX Design Tower (studio:uiux-18)</option>
+        </select>
+        <input type="text" id="pro-custom-input" class="input-styled" placeholder="Paste GitHub URL or Website URL (e.g. https://linear.app)" style="min-width: 220px;">
+        <button type="button" id="pro-btn-import" class="btn-primary">✨ Load Target</button>
+        <button type="button" id="pro-btn-preset-uiux18" class="btn-secondary" style="border-color:rgba(253,230,138,0.6); color:#fde68a;" title="Load 18 UI/UX Pro Craft Repos into 3D Glass Tower">🏢 18 UI/UX Tower</button>
+        <button type="button" id="pro-btn-back-classic" class="btn-secondary">← Back to Classic</button>
+      </div>
+    </div>
+
+    <div class="pro-studio-grid">
+      <!-- Left: 10 Interactive Visual Format Cards with Live Animated 9:14 Stage Previews -->
+      <div class="pro-gallery-col">
+        <div class="pro-gallery-header">
+          <span>📐 12 Distinct Video Formats (Click to Select &amp; Preview Animation)</span>
+          <span id="pro-active-format-badge" class="pro-active-badge">🖥️ Classic Default</span>
+        </div>
+        <div id="pro-format-grid" class="pro-format-grid">
+          <div class="pro-format-card" data-engine="carrera3d">
+            <div class="pro-mini-stage mini-desk">
+              <div class="mini-tag">3D DESK</div>
+              <div class="mini-desk-laptop"><div class="mini-desk-lid">CLAUDE</div></div>
+              <div class="mini-desk-sheet"><span>01</span><span>02</span><span>03</span><span>04</span></div>
+              <div class="mini-sticker s1">★</div><div class="mini-sticker s2">⌘</div>
+            </div>
+            <div class="pro-format-meta">
+              <strong>✨ 3D Tactile Desk (Carrera)</strong>
+              <span>Three.js Desk + 2K Paper Index + Holographic Stickers</span>
+            </div>
+          </div>
+
+          <div class="pro-format-card" data-engine="cinema3d_phone">
+            <div class="pro-mini-stage mini-phone">
+              <div class="mini-tag">3D PHONE</div>
+              <div class="mini-orbit-card c1">99ms</div>
+              <div class="mini-orbit-card c2">AI</div>
+              <div class="mini-phone-body"><div class="mini-phone-notch"></div><div class="mini-phone-ui"></div></div>
+            </div>
+            <div class="pro-format-meta">
+              <strong>📱 3D Titanium Phone Stage</strong>
+              <span>Three.js Beveled Device + 6 Orbiting Frosted Bento Cards</span>
+            </div>
+          </div>
+
+          <div class="pro-format-card" data-engine="cabinet_3d">
+            <div class="pro-mini-stage mini-cabinet">
+              <div class="mini-tag">3D TOWER</div>
+              <div class="mini-cab-tower">
+                <div class="mini-cab-grid">
+                  <div class="mini-cab-pane v">dnd</div>
+                  <div class="mini-cab-pane a">Charts</div>
+                  <div class="mini-cab-pane r">Story</div>
+                  <div class="mini-cab-pane c">shadcn</div>
+                  <div class="mini-cab-pane e">Radix</div>
+                  <div class="mini-cab-pane v">UI UX</div>
+                </div>
+                <div class="mini-cab-podium"></div>
+              </div>
+              <div class="mini-cab-plaza"></div>
+              <div class="mini-cab-placard">18 UI/UX Tower</div>
+            </div>
+            <div class="pro-format-meta">
+              <strong>🏢 3D Architectural Tower</strong>
+              <span>Ground-Up 3D Glass Building + 2026 UI Bays &amp; Plaza</span>
+            </div>
+          </div>
+
+          <div class="pro-format-card" data-engine="printfilm">
+            <div class="pro-mini-stage mini-printfilm">
+              <div class="mini-tag">35MM FILM</div>
+              <div class="mini-sprockets left"></div><div class="mini-sprockets right"></div>
+              <div class="mini-broadsheet"><div class="bs-red">ISSUE 01</div><div class="bs-line"></div><div class="bs-box"></div></div>
+            </div>
+            <div class="pro-format-meta">
+              <strong>🎞️ 35mm Swiss PrintFilm</strong>
+              <span>OpenFilm Sprocket Strip + Crimson Editorial Broadsheet</span>
+            </div>
+          </div>
+
+          <div class="pro-format-card" data-engine="dramaclaw">
+            <div class="pro-mini-stage mini-dramaclaw">
+              <div class="mini-tag">MANGA INK</div>
+              <div class="mini-manga-panel p1">BAM!</div>
+              <div class="mini-manga-panel p2"><div class="mini-actor"></div></div>
+            </div>
+            <div class="pro-format-meta">
+              <strong>🎭 Manga DramaClaw Panels</strong>
+              <span>Comic Gutters + Expressive Dual Actors + Halftone Pop</span>
+            </div>
+          </div>
+
+          <div class="pro-format-card" data-engine="aseprite_retro">
+            <div class="pro-mini-stage mini-crt">
+              <div class="mini-tag">PIXEL CRT</div>
+              <div class="mini-crt-win"><div class="crt-hdr">C:\BIN&gt;</div><div class="crt-px"></div></div>
+            </div>
+            <div class="pro-format-meta">
+              <strong>🕹️ Aseprite Pixel CRT OS</strong>
+              <span>10fps Pixel Mascot + Phosphor Terminal + CRT Scanlines</span>
+            </div>
+          </div>
+
+          <div class="pro-format-card" data-engine="editorial">
+            <div class="pro-mini-stage mini-editorial">
+              <div class="mini-tag">EDITORIAL</div>
+              <div class="mini-ed-pill">Anthropic</div>
+              <div class="mini-ed-card"></div>
+              <div class="mini-ed-cap">KEY IDEA</div>
+            </div>
+            <div class="pro-format-meta">
+              <strong>📜 Claude Paper Editorial</strong>
+              <span>Warm Ivory Typographic Storytelling + Magazine Reveal</span>
+            </div>
+          </div>
+
+          <div class="pro-format-card" data-engine="stickman">
+            <div class="pro-mini-stage mini-stick">
+              <div class="mini-tag">WHITEBOARD</div>
+              <div class="mini-stick-man">●<br>┼<br>╱╲</div>
+              <div class="mini-sticky-note">HOW?</div>
+            </div>
+            <div class="pro-format-meta">
+              <strong>✏️ Whiteboard Stickman Story</strong>
+              <span>Hand-Drawn Ink Actor + Kinetic Note Cards</span>
+            </div>
+          </div>
+
+          <div class="pro-format-card" data-engine="carousel3d">
+            <div class="pro-mini-stage mini-carousel">
+              <div class="mini-tag">IVORY 3D</div>
+              <div class="mini-cube-card">SLIDE 3D</div>
+            </div>
+            <div class="pro-format-meta">
+              <strong>🧊 Ivory 3D Cuboid Deck</strong>
+              <span>Perspective 3D Stage Cards + Slide Flip Transitions</span>
+            </div>
+          </div>
+
+          <div class="pro-format-card" data-engine="cyber">
+            <div class="pro-mini-stage mini-cyber">
+              <div class="mini-tag">CYBER BENTO</div>
+              <div class="mini-cyber-box b1"></div><div class="mini-cyber-box b2"></div>
+            </div>
+            <div class="pro-format-meta">
+              <strong>🖤 Cyber Dark Neon Bento</strong>
+              <span>Dark Obsidian HUD + Glowing Violet/Cyan Stats</span>
+            </div>
+          </div>
+
+          <div class="pro-format-card" data-engine="onetake_map">
+            <div class="pro-mini-stage mini-onetake">
+              <div class="mini-tag">ONETAKE MAP</div>
+              <div class="mini-rail-h"></div><div class="mini-rail-v"></div>
+              <div class="mini-map-card"><span class="mm-dot"></span><span>OneTake</span></div>
+              <div class="mini-map-hud">next: Map▌</div>
+            </div>
+            <div class="pro-format-meta">
+              <strong>🗺️ OneTake Transit Map</strong>
+              <span>Continuous Fly-Through Map + Live Widgets + Motion Blur</span>
+            </div>
+          </div>
+
+          <div class="pro-format-card active" data-engine="classic">
+            <div class="pro-mini-stage mini-classic">
+              <div class="mini-tag">DEFAULT</div>
+              <div class="mini-browser-win"><div class="mb-bar"></div><div class="mb-scroll"></div></div>
+              <div class="mini-classic-cap">VIRAL HOOK</div>
+            </div>
+            <div class="pro-format-meta">
+              <strong>🖥️ Classic Live Browser (Default)</strong>
+              <span>Untouched Smooth Repo/Site Scroll + CapCut Captions</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Full Voice, Theme, Language, Mascot, FX, Brand, Script & Inline Player -->
+      <aside class="pro-controls-col">
+        <div class="pro-controls-card">
+          <div class="pro-format-banner">
+            <span id="pro-selected-format-title">🖥️ Classic Browser (Default)</span>
+            <small id="pro-selected-format-desc">Safe untouched classic scroll browser + CapCut captions.</small>
+          </div>
+
+          <div class="studio-grid-2">
+            <div>
+              <label class="control-label">🎨 Surface / Desk BG</label>
+              <select id="pro-select-bg-theme" class="select-styled"></select>
+            </div>
+            <div>
+              <label class="control-label">🎙️ Voice Actor</label>
+              <select id="pro-select-voice" class="select-styled"></select>
+            </div>
+          </div>
+
+          <div class="studio-grid-2">
+            <div>
+              <label class="control-label">🌐 Script Language</label>
+              <select id="pro-select-script-lang" class="select-styled"></select>
+            </div>
+            <div>
+              <label class="control-label">🎭 Emotion &amp; Cadence</label>
+              <select id="pro-select-emotion" class="select-styled"></select>
+            </div>
+          </div>
+
+          <div class="studio-grid-2">
+            <div>
+              <label class="control-label">📐 Export Aspect Ratio</label>
+              <select id="pro-select-aspect-ratio" class="select-styled">
+                <option value="9:16" selected>📱 9:16 Shorts / Reels (1080×1920 Default)</option>
+                <option value="1:1">⬜ 1:1 Square Post (1080×1080)</option>
+              </select>
+            </div>
+            <div>
+              <label class="control-label">⚡ Editing Pacing &amp; Cut Style</label>
+              <select id="pro-select-cut-pace" class="select-styled">
+                <option value="balanced" selected>🎬 Visual-First Cuts (Balanced)</option>
+                <option value="rapid">⚡ Rapid 2s Cuts + Focal UI Zoom</option>
+                <option value="cinema">🎥 Slow Cinema Flow</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="studio-grid-2">
+            <div>
+              <label class="control-label">🤖 Character Mascot</label>
+              <select id="pro-select-mascot-mode" class="select-styled"></select>
+            </div>
+            <div>
+              <label class="control-label">🎬 EffectCraft &amp; Camera FX</label>
+              <select id="pro-select-fx-preset" class="select-styled"></select>
+            </div>
+          </div>
+
+          <div class="studio-grid-2">
+            <div>
+              <label class="control-label">💬 Caption Style</label>
+              <select id="pro-select-caption-style" class="select-styled"></select>
+            </div>
+            <div>
+              <label class="control-label">🏷️ Brand Pill Text</label>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <input type="checkbox" id="pro-brand-enabled-check" checked title="Show brand watermark">
+                <input type="text" id="pro-brand-text-input" class="input-styled" value="falconspido.com" placeholder="falconspido.com">
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <label class="control-label">📝 Spoken Script (Synced Live)</label>
+              <button type="button" id="pro-btn-regen-script" class="btn-secondary" style="padding:3px 9px; font-size:11px;">✨ Regenerate</button>
+            </div>
+            <textarea id="pro-script-textarea" class="textarea-styled" rows="3" placeholder="Select a repo or import a URL to auto-generate format-matched script..."></textarea>
+            <div id="pro-scene-sync-strip" style="display:none; margin-top:6px; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:6px;"></div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:12px; font-size:11.5px; color:var(--text-muted);">
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;" title="Extracts transparent cutouts, tight UI focal crops & 2x sharpens dim/low-res screenshots">
+              <input type="checkbox" id="pro-enhance-assets-check" checked>
+              <span>✂️ Auto Cutout + 2x Sharpen</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" id="pro-audio-fx-check" checked>
+              <span>🔊 Pro Stereo SFX + Beat</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" id="pro-sync-downloads-check">
+              <span>📥 Save Copy to Downloads</span>
+            </label>
+          </div>
+
+          <div style="font-size:10.5px; color:#94a3b8; background:rgba(30,41,59,0.55); border:1px solid rgba(255,255,255,0.1); border-radius:9px; padding:7px 10px; line-height:1.45;">
+            ✨ <strong>Pro Pipeline:</strong> HyperFrames / Three.js → Cutout &amp; 2x Upscale → Lottie + EffectCraft VFX → Hallmark/Taste Anti-Slop → Impeccable QC → Multi-Ratio MP4
+          </div>
+
+          <button type="button" id="pro-btn-render" class="btn-cta">🚀 Render Selected Format (1080p HD MP4)</button>
+
+          <div id="pro-progress-card" class="render-card" style="display:none;">
+            <div class="progress-header">
+              <span id="pro-progress-step">Rendering...</span>
+              <span id="pro-progress-pct">0%</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div id="pro-progress-bar-fill" class="progress-bar-fill"></div>
+            </div>
+            <div class="progress-status-msg">
+              <span class="pulse-dot"></span>
+              <span id="pro-progress-detail">Preparing HD motion pipeline...</span>
+            </div>
+          </div>
+
+          <div id="pro-video-output-box" class="video-preview-box" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span style="font-weight:700; font-size:13px; color:var(--accent-green);">🎉 Pro Format Reel Ready!</span>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <button type="button" id="pro-btn-copy-caption" class="btn-secondary" style="padding:6px 10px; font-size:11.5px;">📋 Copy Caption</button>
+                <a id="pro-btn-download-video" href="#" download class="btn-primary" style="padding:6px 12px; font-size:12px;">⬇️ Download MP4</a>
+              </div>
+            </div>
+            <video id="pro-video-player" class="video-player" controls autoplay loop playsinline></video>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
 
   <!-- Mobile Bottom App Navigation Bar (Active on Mobile & Small Tablets) -->
   <nav class="mobile-bottom-nav" id="mobile-nav">
@@ -312,6 +960,10 @@
     <button class="nav-tab" data-target="panel-studio">
       <span class="nav-icon">⚙️</span>
       <span class="nav-label">Studio</span>
+    </button>
+    <button class="nav-tab" data-workspace-tab="pro-studio">
+      <span class="nav-icon">🎬</span>
+      <span class="nav-label">Pro 3D</span>
     </button>
     <button class="nav-tab" data-target="recent-videos-section">
       <span class="nav-icon">📁</span>
@@ -333,7 +985,7 @@
         <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">
           Scan the QR code or open the link on your phone/tablet connected to the same Wi-Fi network:
         </p>
-        
+
         <div class="lan-url-box">
           <span id="lan-url-text" class="lan-url-text">http://10.231.34.170:8000</span>
           <button id="btn-copy-lan-url" class="btn-copy-chip">📋 Copy</button>
@@ -346,11 +998,13 @@
         <div class="device-tips">
           <div class="tip-row">
             <span>📲</span>
-            <span><strong>Install as App:</strong> Tap your browser menu & select <em>"Add to Home Screen"</em> or <em>"Install App"</em> on your phone.</span>
+            <span><strong>Install as App:</strong> Tap your browser menu & select <em>"Add to Home Screen"</em> or
+              <em>"Install App"</em> on your phone.</span>
           </div>
           <div class="tip-row">
             <span>⚡</span>
-            <span><strong>Zero Setup:</strong> Generate viral reels, edit scripts, and preview vertical canvas anywhere!</span>
+            <span><strong>Zero Setup:</strong> Generate viral reels, edit scripts, and preview vertical canvas
+              anywhere!</span>
           </div>
         </div>
       </div>
@@ -362,4 +1016,5 @@
 
   <script src="/static/app.js"></script>
 </body>
+
 </html>

@@ -1,329 +1,179 @@
 <div align="center">
 
-# 🚀 FondPeaceStudio
-### *Autonomous Multi-Platform 9:16 Viral Reel Engine & Universal Web Video Suite*
+<img src="assets/hero_banner.png" alt="FondPeaceStudio — Free Local AI Video & 3D Motion Studio" width="100%" />
 
-[![GitHub Stars](https://img.shields.io/github/stars/jastfan/FondPeaceStudio?style=for-the-badge&logo=github&color=5865F2)](https://github.com/jastfan/FondPeaceStudio/stargazers)
-[![Official Website](https://img.shields.io/badge/Official_Website-fondpeace.com-00C7B7?style=for-the-badge&logo=googlechrome&logoColor=white)](https://fondpeace.com)
-[![Python Version](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![Playwright](https://img.shields.io/badge/Playwright-Automated%20Stage-2EAD33?style=for-the-badge&logo=playwright&logoColor=white)](https://playwright.dev)
-[![OpenAI Whisper](https://img.shields.io/badge/Whisper-AI%20Word%20Sync-74AA9C?style=for-the-badge&logo=openai&logoColor=white)](https://github.com/openai/whisper)
-[![License](https://img.shields.io/badge/License-MIT-a3e635?style=for-the-badge)](LICENSE)
+# FondPeaceStudio
 
-<br/>
+**Create unlimited `9:16` Reels, YouTube Shorts, TikToks & `1:1` Social Videos 100% FREE on your own PC — zero watermarks, zero monthly SaaS fees.**
 
-<!-- Community & Social Badges -->
-[![Website](https://img.shields.io/badge/FondPeace-Portal-00C7B7?style=flat-square&logo=safari&logoColor=white)](https://fondpeace.com)
-[![YouTube](https://img.shields.io/badge/YouTube-FondPeace-FF0000?style=flat-square&logo=youtube&logoColor=white)](https://www.youtube.com/channel/UCXUG7LfzEiIgv3Rvf5r01SQ)
-[![Instagram](https://img.shields.io/badge/Instagram-@fondpeacecrazy-E4405F?style=flat-square&logo=instagram&logoColor=white)](https://www.instagram.com/fondpeacecrazy)
-[![Threads](https://img.shields.io/badge/Threads-@fondpeacecrazy-000000?style=flat-square&logo=threads&logoColor=white)](https://www.threads.net/@fondpeacecrazy)
-[![Facebook](https://img.shields.io/badge/Facebook_Reels-FondPeace-1877F2?style=flat-square&logo=facebook&logoColor=white)](https://www.facebook.com/profile.php?id=61595100991996&sk=reels_tab)
-[![X / Twitter](https://img.shields.io/badge/X_Twitter-@fondpeacecrazy-000000?style=flat-square&logo=x&logoColor=white)](https://x.com/fondpeacecrazy)
+[![Free & Local](https://img.shields.io/badge/Cost-%240%2Fmo_Local-10B981?style=for-the-badge)](https://github.com/jastfan/FondPeaceStudio)
+[![Website](https://img.shields.io/badge/Platform-falconspido.com-0EA5E9?style=for-the-badge&logo=googlechrome&logoColor=white)](https://www.falconspido.com)
+[![Multi-AI Ready](https://img.shields.io/badge/AI_Scripts-Claude_%C2%B7_Grok_%C2%B7_GPT_%C2%B7_Gemini-6366F1?style=for-the-badge)](#-use-with-claude-grok-chatgpt--gemini)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Web_%26_API-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![Whisper](https://img.shields.io/badge/Whisper-Word_Sync-74AA9C?style=for-the-badge&logo=openai&logoColor=white)](https://github.com/openai/whisper)
 
-<br/>
-
-**Transform trending GitHub repositories, web articles, documentation, SaaS landing pages, and custom scripts into viral, broadcast-grade 9:16 short-form video reels in one click.**
-
-<br/>
-
-<img src="assets/studio_ui.png" alt="FondPeaceStudio Desktop Studio Interface" width="100%" style="border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,0.6);" />
+[Pro Output Gallery](#-real-pro-video-outputs) • [Studio UI](#-studio-interface) • [Connect Any AI](#-use-with-claude-grok-chatgpt--gemini) • [Quickstart](#-2-minute-setup) • [Batch & API](#-daily-automation--api)
 
 </div>
 
 ---
 
-## 🎬 Live Generated Video Output
+## Why Creators & Page Builders Use This
 
-Experience the actual video output generated 100% autonomously by **FondPeaceStudio** — featuring frame-accurate 0.00s audio-visual synchronization, Google DeepMind neural narration, dynamic scrolling, and CapCut bouncy karaoke subtitles:
-
-<div align="center">
-
-### ⚡ 9:16 Autonomous Reel Output (Live Kinetic Preview)
-*Continuous loop preview showcasing word-level karaoke sync, active scrolling & CapCut typography:*
-
-<br/>
-
-<img src="assets/autoplay_reel_preview.gif" width="340" alt="Autonomous 9:16 Kinetic Reel Output" />
-
-</div>
+* **Daily Content Without Subscriptions:** Render broadcast-ready `1080×1920` videos locally for free — built for faceless theme pages, creator channels, affiliate pages, and product launches.
+* **Use Any AI You Already Have:** Generate your script in **Claude, Grok, ChatGPT, or Gemini**, paste it straight into the Studio (or call `POST /api/render`), and get an edited MP4 + voiceover + captions + hashtags.
+* **Free Neural Voiceover Included:** Built-in **Edge-TTS fallback** works with zero API keys, alongside optional **DeepMind Studio TTS** or local **VoiceStudio (`:3900`)**.
+* **Studio Editing Automated:** Whisper word-level karaoke captions, `-14.5 LUFS` audio mastering, ducked background music, SFX hits, animated mascots, and `0.00s` OpenCV A/V sync.
 
 ---
 
-## 🌐 FondPeace Community & Creator Ecosystem
+## 🎬 Real Pro Video Outputs
 
-**FondPeaceStudio** is proudly developed under the **[FondPeace](https://fondpeace.com)** creative initiative — building autonomous AI pipelines and digital creator tools for modern developers and storytellers:
-
-| Platform | Channel / URL | Purpose & Content |
-| :--- | :--- | :--- |
-| 🌐 **Official Website** | [fondpeace.com](https://fondpeace.com) | The primary digital hub for creative tools, AI breakthroughs, and creator products |
-| 📺 **YouTube** | [FondPeace Official Channel](https://www.youtube.com/channel/UCXUG7LfzEiIgv3Rvf5r01SQ) | High-retention tech breakdowns, Shorts, and autonomous pipeline guides |
-| 📸 **Instagram** | [@fondpeacecrazy](https://www.instagram.com/fondpeacecrazy) | Daily viral reels, creator drops, and developer showcases |
-| 🧵 **Threads** | [@fondpeacecrazy](https://www.threads.net/@fondpeacecrazy) | Real-time discussions, open-source highlights & community updates |
-| 👥 **Facebook** | [FondPeace Reels](https://www.facebook.com/profile.php?id=61595100991996&sk=reels_tab) | Short-form developer reels and trending software highlights |
-| 🐦 **X (Twitter)** | [@fondpeacecrazy](https://x.com/fondpeacecrazy) | Breaking tech news, AI developments, and changelogs |
-| 💻 **GitHub** | [jastfan / FondPeaceStudio](https://github.com/jastfan/FondPeaceStudio) | Open-source codebase, bug reports, and community contributions |
-
----
-
-## 💡 What is FondPeaceStudio?
-
-**FondPeaceStudio** is an all-in-one, autonomous video production suite designed for tech content creators, developer advocates, founders, and social media managers. 
-
-It completely removes the tedious manual editing workflow — eliminating screen recording setups, manual voiceover recording, subtitle synchronization, cutaways, and video exporting. 
-
-With **FondPeaceStudio**, you provide an input (a GitHub repo, a web URL, an AI announcement, or a custom prompt), and the engine autonomously:
-1. **Parses & Cleans** web content, markdown, images, badges, and documentation.
-2. **Generates High-Retention Viral Scripts** utilizing Gemini AI hooked to modern social retention frameworks.
-3. **Synthesizes Studio-Quality Narration** with Google DeepMind neural voices (*Puck, Fenrir, Zephyr, Kore, Charon*).
-4. **Performs Word-Level Karaoke Subtitle Alignment** using OpenAI Whisper AI.
-5. **Records a Pixel-Perfect 9:16 Mobile Canvas** inside an automated Playwright headless/headed browser stage.
-6. **Eliminates Dead Frames & White Flashes** using computer-vision OpenCV neon-green frame sync for lockstep 0.00s audio-visual synchronization.
-7. **Produces Broadcast-Ready 1080x1920 MP4 Reels** accompanied by ready-to-publish captions with emojis and 25+ viral hashtags.
-
----
-
-## 🚀 Beyond GitHub: Universal Content Production Engine
-
-While FondPeaceStudio excels at transforming open-source GitHub repositories into viral videos, **it is engineered as a universal video engine for virtually ANY content**:
-
-```
-                               ┌────────────────────────────────────────┐
-                               │      FondPeaceStudio Input Modes       │
-                               └──────────────────┬─────────────────────┘
-                                                  │
-         ┌──────────────────┬─────────────────────┼─────────────────────┬──────────────────┐
-         │                  │                     │                     │                  │
-         ▼                  ▼                     ▼                     ▼                  ▼
-┌──────────────────┐┌──────────────────┐┌───────────────────┐┌──────────────────┐┌──────────────────┐
-│ 🐙 GitHub Repos  ││  🌐 Web URLs &   ││  🤖 AI & Tech     ││ 🚀 Product Hunt  ││ ✍️ Custom Script │
-│  Trending repos, ││   Blog Articles  ││   News Digests    ││   & SaaS Demos   ││  & Prompt-to-    │
-│  READMEs, tags,  ││  Medium, Dev.to, ││ Research papers,  ││ Feature tours,   ││  Video storytelling│
-│  releases & code ││ docs & portals   ││ HuggingFace drops ││ landing pages    ││ with sound fx   │
-└──────────────────┘└──────────────────┘└───────────────────┘└──────────────────┘└──────────────────┘
-```
-
-1. **🐙 GitHub Breakouts & Repositories**: Real-time scraper pulls star counts, languages, and formatted documentation into a punchy showcase.
-2. **🌐 Any Web Article or Documentation (URL-to-Video)**: Convert documentation portals, Medium posts, Substack newsletters, and tech blogs into dynamic scrolling video walkthroughs.
-3. **🤖 AI & Tech News Highlights**: Summarize groundbreaking papers, HuggingFace releases, and tech breakthroughs in punchy 45-60 second reels.
-4. **🚀 Product Launches & SaaS Demos**: Turn landing pages and Product Hunt launches into engaging product promo reels with animated subtitles and voiceover.
-5. **✍️ Custom Script & Prompt Mode**: Paste your own custom script or topic prompt for complete creative freedom with automated kinetic captions and audio sync.
-6. **📱 Multi-Platform Optimization**: Outputs 1080x1920 vertical video natively calibrated for **YouTube Shorts**, **Instagram Reels**, **TikTok**, **Threads**, **Facebook Reels**, and **X / Twitter**.
-
----
-
-## 📱 Visual Reel Output & CapCut Caption Gallery
+Real clips & frames exported directly by the **12 Pro Motion Engines** — zero mockups:
 
 <div align="center">
 <table>
   <tr>
-    <td align="center" width="33%">
-      <b>🎬 Viral 9:16 Mobile Reel</b><br/><br/>
-      <img src="assets/reel_preview.jpg" width="260" style="border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);" alt="9:16 Viral Reel Preview" /><br/>
-      <i>Chunky 3D kinetic typography, active yellow bounce, fire emoji & bottom glowing progress bar.</i>
+    <td align="center" width="25%">
+      <b>3D Tactile Desk</b><br/><br/>
+      <img src="assets/autoplay_reel_preview.gif" width="185" alt="3D Tactile Desk Animated Output" /><br/>
+      <sub><code>carrera3d</code> • Live 3D Desk</sub>
     </td>
-    <td align="center" width="33%">
-      <b>⚡ CapCut Neon Marker</b><br/><br/>
-      <img src="assets/capcut_captions.jpg" width="260" style="border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);" alt="CapCut Neon Marker Caption" /><br/>
-      <i>Highlighter pill tag on spoken words, 3D mind-blown emoji & audio waveform tracking.</i>
+    <td align="center" width="25%">
+      <b>3D Titanium Phone</b><br/><br/>
+      <img src="assets/demo_phone_loop.gif" width="185" alt="3D Phone Stage Animated Output" /><br/>
+      <sub><code>cinema3d_phone</code> • Orbiting Cards</sub>
     </td>
-    <td align="center" width="33%">
-      <b>🌌 Electric Cyan Cyberpunk</b><br/><br/>
-      <img src="assets/cyan_reel.jpg" width="260" style="border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);" alt="Electric Cyan Style" /><br/>
-      <i>Cyan/Lime electric gradient, code block glow, and dynamic audio visualization.</i>
+    <td align="center" width="25%">
+      <b>3D Glass Tower</b><br/><br/>
+      <img src="assets/demo_3d_tower.jpg" width="185" alt="3D Architectural Tower Output" /><br/>
+      <sub><code>cabinet_3d</code> • Showcase Plaza</sub>
+    </td>
+    <td align="center" width="25%">
+      <b>OneTake Spatial Map</b><br/><br/>
+      <img src="assets/demo_onetake_map.jpg" width="185" alt="OneTake Transit Map Output" /><br/>
+      <sub><code>onetake_map</code> • Continuous Fly</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="25%">
+      <b>Editorial + Mascot</b><br/><br/>
+      <img src="assets/demo_editorial.jpg" width="185" alt="Editorial Animated Mascot Output" /><br/>
+      <sub><code>editorial</code> • Storytelling Cards</sub>
+    </td>
+    <td align="center" width="25%">
+      <b>Whiteboard Explainer</b><br/><br/>
+      <img src="assets/demo_stickman.jpg" width="185" alt="Whiteboard Mascot Output" /><br/>
+      <sub><code>stickman</code> • Zeke Mascot</sub>
+    </td>
+    <td align="center" width="25%">
+      <b>3D Workflow Deck</b><br/><br/>
+      <img src="assets/demo_carousel3d.jpg" width="185" alt="3D Workflow Deck Output" /><br/>
+      <sub><code>carousel3d</code> • Pixel Mascot</sub>
+    </td>
+    <td align="center" width="25%">
+      <b>Dark Cyber HUD</b><br/><br/>
+      <img src="assets/demo_cyber.jpg" width="185" alt="Dark Cyber HUD Output" /><br/>
+      <sub><code>cyber</code> • Neon Bento + Bot</sub>
     </td>
   </tr>
 </table>
 </div>
 
----
-
-## ✨ Key Features & Technical Innovation
-
-* **🔥 Autonomous Breakout Discovery**: Real-time integration with `jastfan/github-trending` identifying breakout repositories with star velocity metrics.
-* **🎙️ Google DeepMind Studio Neural TTS**: Expressive voices (**Puck**, **Fenrir**, **Zephyr**, **Kore**, **Charon**) with automatic multi-key quota failover pool.
-* **🎯 Frame-Accurate Zero-Delay Sync Engine**: 
-  - Injects a computer-vision neon-green sync trigger (`[0, 255, 0]`) into the stage.
-  - OpenCV inspects video frames and precisely strips away `about:blank` and browser initialization dead time.
-  - Audio narration and video scroll start at **exact 0.00s lockstep synchronization**.
-* **💬 CapCut / Hormozi Kinetic Karaoke Subtitles**:
-  - Word-level active word highlight with spring bounce animations.
-  - Contextual 3D emojis (🔥, 🚀, ⚡, 🤯, 💡, 💻) dynamically triggered by spoken keywords.
-  - Plain-text subtitle fallback during speech micro-pauses for clean presentation.
-* **📜 Asset Normalization & Asset Guard**:
-  - Converts relative GitHub markdown links into absolute raw GitHub CDN URLs (`raw.githubusercontent.com/.../HEAD/...`).
-  - Supports `md_in_html` with centered badges, GitHub shields, SVG logos, and Discord buttons.
-* **🖥️ Universal Cross-Device App**:
-  - Fully responsive across **Desktop**, **Tablet**, and **Mobile** with PWA support.
-  - Standalone frameless desktop app launcher (`FondPeaceStudio.bat` / `launch_app.py`) that operates without browser URL bars or window clutter.
-* **📄 One-Click Viral Social Captions**: Automatically generates clean plain-text captions with emojis and 25+ viral developer hashtags ready to paste directly on Instagram, YouTube Shorts, Threads, and Facebook Reels.
+> **4 More Styles Included:** `printfilm` (35mm broadsheet), `dramaclaw` (manga panels), `aseprite_retro` (CRT pixel terminal), and `classic` (live webpage scroller) — plus **English & Hinglish** voice scripts and `9:16` / `1:1` export ratios.
 
 ---
 
-## 🏗️ Architecture & Pipeline
+## 🖥️ Studio Interface
 
-```mermaid
-flowchart TD
-    subgraph Input_Sources [Input Sources]
-        A1[🐙 GitHub Breakout Repos]
-        A2[🌐 Web URLs & Articles]
-        A3[🤖 AI & Tech News]
-        A4[✍️ Custom Prompts & Scripts]
-    end
-
-    subgraph Content_Processing [Content Processing]
-        B[📄 Asset Normalizer & Markdown Parser]
-        C[🧠 Gemini AI Scriptwriter]
-        D[🎙️ DeepMind Neural TTS Engine]
-        E[🎧 Whisper AI Word Alignment]
-    end
-
-    subgraph Studio_Stage [Studio Stage]
-        F[📱 9:16 Playwright Mobile Canvas]
-        G[🔍 OpenCV Neon Sync Marker Detection]
-    end
-
-    subgraph Render_Output [Production Output]
-        H[🎬 FFmpeg Broadcast Multiplexer]
-        I1[📦 1080x1920 MP4 Viral Reel]
-        I2[📄 Platform-Optimized Social Caption]
-    end
-
-    Input_Sources --> B
-    B --> C
-    C --> D
-    D --> E
-    B --> F
-    E --> F
-    F --> G
-    D --> H
-    G --> H
-    H --> I1
-    C --> I2
-```
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <b>One-Click Creator Studio &amp; Batch Queue</b><br/><br/>
+      <img src="assets/studio_ui.png" alt="FondPeaceStudio Creator Workspace" width="100%" />
+    </td>
+    <td width="50%" align="center">
+      <b>Pro 3D &amp; 12-Format Visual Selector</b><br/><br/>
+      <img src="assets/pro_formats_gallery.png" alt="12 Pro Motion Engines Live Gallery" width="100%" />
+    </td>
+  </tr>
+</table>
 
 ---
 
-## ⚡ Quickstart Guide
+## 🤖 Use with Claude, Grok, ChatGPT & Gemini
 
-### 1. Prerequisites
-Ensure you have **Python 3.10+** installed. (FFmpeg is automatically handled via `imageio-ffmpeg`).
+1. **Write or Prompt Anywhere:** Ask **Claude**, **Grok**, **ChatGPT**, or **Gemini** for a 45–60 second hook + script for your page, niche, or product link.
+2. **Paste & Render in 1 Click:** Drop the script into **Voiceover Script** in the Studio UI (or attach any website/landing page URL as the visual target), pick a style + voice, and export.
+3. **Optional Auto-Script (BYOK):** Add your own key in local `.env` if you want 1-click built-in script & hashtag generation, or run completely free with deterministic templates + Edge-TTS.
 
-### 2. Clone the Repository
+---
+
+## ⚡ 2-Minute Setup
+
 ```bash
 git clone https://github.com/jastfan/FondPeaceStudio.git
 cd FondPeaceStudio
-```
 
-### 3. Install Dependencies
-```bash
 pip install -r requirements.txt
 playwright install chromium
 ```
 
----
-
-## 💻 Running FondPeaceStudio
-
-### Option A: Standalone Frameless Desktop App (Recommended)
-Launch the studio as an independent desktop application with zero browser address bars:
-
-* **Windows**: Double-click `FondPeaceStudio.bat` or run:
+**Start Creating:**
 ```bash
-python launch_app.py
-```
-
-### Option B: Local Web Studio Server
-Run the FastAPI development server:
-```bash
-python server.py
-```
-Open **http://127.0.0.1:8000** in your browser or install it as a PWA on mobile.
-
-### Option C: CLI Mode (Headless Batch Automation)
-Render a viral reel directly from terminal:
-
-```bash
-# Render today's #1 trending GitHub repo
-python build_gittrend_reel.py
-
-# Render a specific custom GitHub repository
-python -c "import asyncio; from build_gittrend_reel import build_instant_gittrend_reel; asyncio.run(build_instant_gittrend_reel(repo_target='facebook/react'))"
+python server.py        # Web Studio & Mobile PWA -> http://127.0.0.1:8000
+python launch_app.py    # Frameless Desktop App (or double-click FondPeaceStudio.bat)
 ```
 
 ---
 
-## ⚙️ Configuration & Environment Variables
+## 🚀 Daily Automation & API
 
-Create a `.env` file in the project root:
+**CLI Batch / Single Render:**
+```bash
+# Website or product page -> 3D Phone Stage video (9:16 Shorts)
+python main.py --repo https://linear.app --visual-engine cinema3d_phone
 
-```env
-# Gemini API Keys (comma-separated for automatic quota pooling & failover)
-GEMINI_API_KEYS=your_gemini_key_1,your_gemini_key_2,your_gemini_key_3
-
-# Studio Narration Defaults
-DEFAULT_DEEPMIND_VOICE=Puck
-DEFAULT_SCROLL_SPEED_PPS=28.0
-INITIAL_HOLD_SEC=1.8
-
-# Social Branding
-DEFAULT_BRAND_TEXT=@fondpeacecrazy
+# Hinglish viral reel with 3D Tactile Desk engine
+python main.py --repo https://example.com --visual-engine carrera3d --script-lang hinglish
 ```
 
----
-
-## 📂 Repository Directory Structure
-
+**Connect External AI Agents / Scripts via Local REST API (`http://127.0.0.1:8000`):**
+```bash
+curl -X POST http://127.0.0.1:8000/api/render \
+  -H "Content-Type: application/json" \
+  -d '{
+    "repo_name": "https://example.com",
+    "custom_script": "Your Claude, Grok, or ChatGPT script here...",
+    "visual_engine": "carrera3d",
+    "aspect_ratio": "9:16"
+  }'
 ```
-FondPeaceStudio/
-├── assets/                  # High-resolution UI screenshots, reel demos & branding
-│   ├── studio_ui.png        # Desktop studio interface preview (with loaded repos)
-│   ├── autoplay_reel_preview.gif # Auto-playing animated reel loop
-│   ├── sample_reel.mp4      # 1080x1920 sample master reel
-│   ├── reel_preview.jpg     # 9:16 mobile reel visual demo
-│   ├── capcut_captions.jpg  # CapCut kinetic captions showcase
-│   ├── cyan_reel.jpg        # Electric cyan cyberpunk style showcase
-│   └── app_icon.png         # 512x512 app logo
-├── static/                  # Web app front-end (HTML, CSS, JS, PWA assets)
-│   ├── index.html           # Universal responsive studio layout
-│   ├── style.css            # Dark glassmorphism & responsive breakpoints
-│   ├── app.js               # Frontend interactive logic & real-time sync
-│   ├── manifest.json        # PWA installation configuration
-│   └── sw.js                # Service worker for offline resiliency
-├── build_gittrend_reel.py   # Master 9:16 video generation engine & sync pipeline
-├── server.py                # FastAPI backend server & async render task manager
-├── launch_app.py            # Native frameless desktop app launcher
-├── FondPeaceStudio.bat      # 1-click double-click desktop launcher
-├── asset_normalizer.py      # GitHub README image & markdown-in-html normalizer
-├── script_generator.py      # High-retention AI script & clean caption generator
-├── tts_engine.py            # Studio voice synthesis with multi-key failover
-├── trending_fetcher.py      # Breakout repository discovery & scraping
-├── config.py                # Global parameters, voices, and speed limits
-└── requirements.txt         # Project dependencies
-```
+*Batch multiple daily videos via `POST /api/batch-render` or queue links directly in the Studio UI.*
 
 ---
 
 ## 🤝 Contributing
 
-Contributions, feature suggestions, and pull requests are warmly welcomed!
-1. Fork the Project (`https://github.com/jastfan/FondPeaceStudio`)
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the Branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+Contributions, new motion styles, and bug fixes are welcome:
+1. Fork the repository (`https://github.com/jastfan/FondPeaceStudio`)
+2. Create a feature branch (`git checkout -b feature/my-style`)
+3. Commit your changes (keep `.env` and personal API keys local only)
+4. Open a Pull Request
 
 ---
 
-## 📄 License
+## 🔒 Privacy & License
 
-Distributed under the **MIT License**. See `LICENSE` for more information.
+* **Your Keys Never Leave Your PC:** Optional `.env` keys load locally only; `.env`, browser profiles, logs, and renders stay ignored by `.gitignore`.
+* **Creator Platform:** Built alongside [falconspido.com](https://www.falconspido.com).
+* **License:** Distributed under the [MIT License](LICENSE).
 
 ---
 
 <div align="center">
 
-**Engineered with precision for viral open-source and developer storytelling.**  
-Built with ❤️ by [jastfan](https://github.com/jastfan) & [FondPeace](https://fondpeace.com).
+**Made with ❤️ by [jastfan](https://github.com/jastfan) & [falconspido.com](https://www.falconspido.com)**
 
 </div>

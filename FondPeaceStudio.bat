@@ -1,4 +1,4 @@
 @echo off
-title FondPeace Studio
 cd /d "%~dp0"
-python launch_app.py
+start "" wscript.exe //nologo "%~dp0FondPeaceStudio.vbs"
+exit /b 0

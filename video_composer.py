@@ -3,7 +3,7 @@ import sys
 import subprocess
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
-from config import FFMPEG_PATH, TEMP_DIR, OUTPUT_DIR, VIDEO_WIDTH
+from config import FFMPEG_PATH, TEMP_DIR, OUTPUT_DIR, VIDEO_WIDTH, get_silent_subprocess_kwargs
 
 if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8')
@@ -109,7 +109,7 @@ def compose_final_video(
     ]
     
     print(f"[FFmpeg] Assembling final video into {final_output}...")
-    res = subprocess.run(cmd, capture_output=True, text=True)
+    res = subprocess.run(cmd, capture_output=True, text=True, **get_silent_subprocess_kwargs())
     if res.returncode != 0:
         print("[FFmpeg Error]:", res.stderr)
         raise RuntimeError(f"FFmpeg failed with code {res.returncode}")

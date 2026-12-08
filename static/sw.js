@@ -1,51 +1,40 @@
-// FondPeace Studio — Offline Resiliency & Fast Caching Service Worker
-const CACHE_NAME = 'fondpeace-studio-v3';
-const STATIC_ASSETS = [
-  '/',
-  '/static/style.css',
-  '/static/app.js',
-  '/static/manifest.json',
+// FondPeace Studio — Lightweight PWA Service Worker (Never Caches Stale UI HTML/CSS/JS)
+const CACHE_NAME = 'fondpeace-studio-v22-nocache';
+const ICON_ASSETS = [
   '/static/icon-192.png',
   '/static/icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(STATIC_ASSETS);
-    })
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        ICON_ASSETS.map((url) => cache.add(new Request(url, { cache: 'reload' })).catch(() => {}))
+      )
+    )
   );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      );
-    })
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys.map((key) => (key !== CACHE_NAME ? caches.delete(key) : Promise.resolve()))
+      )
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
-  // Always fetch dynamic API calls fresh from the network
-  if (event.request.url.includes('/api/') || event.request.method !== 'GET') {
+  if (event.request.method !== 'GET') {
     return;
   }
-
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      return cached || fetch(event.request).then((response) => {
-        return response;
-      });
-    }).catch(() => {
-      return caches.match('/');
-    })
-  );
+  const url = new URL(event.request.url);
+  // Only handle same-origin icon fallback; let HTML, JS, CSS, APIs, and /output/ videos go directly to server
+  if (url.origin === self.location.origin && (url.pathname === '/static/icon-192.png' || url.pathname === '/static/icon-512.png')) {
+    event.respondWith(
+      fetch(event.request).catch(() => caches.match(event.request))
+    );
+  }
 });

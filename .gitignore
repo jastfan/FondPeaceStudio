@@ -32,13 +32,26 @@ reference_analysis/
 test_*.py
 verify_*.py
 transcribe_ref.py
+make_demo_media.py
+capture_ui.py
+build_autoplay_gif.py
+browser_recorder.py
+temp_video/
+
+# Large bundles & separate local kits (must never expose keys or exceed GitHub size limits)
+*.zip
+FondPeace_Stickman_Creator_Kit/
+stickman-video-director-official/
 
 # App profile / browser cache
 .app_profile/
+static/logos/
 *.log
 
-# Environments
+# Environments & secrets
 .env
+.env.*
+!.env.example
 .venv
 env/
 venv/

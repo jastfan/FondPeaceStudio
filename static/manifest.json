@@ -45,6 +45,12 @@
       "icons": [{ "src": "/static/icon-192.png", "sizes": "192x192" }]
     },
     {
+      "name": "Pro 3D Studio",
+      "short_name": "Pro 3D",
+      "url": "/#pro-studio",
+      "icons": [{ "src": "/static/icon-192.png", "sizes": "192x192" }]
+    },
+    {
       "name": "Studio Controls",
       "short_name": "Studio",
       "url": "/#studio",
