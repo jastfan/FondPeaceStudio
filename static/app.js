@@ -3149,46 +3149,52 @@ if (btnCopyLanUrl) {
     });
   }
 
-  if (btnAnalyze) {
-    btnAnalyze.addEventListener('click', async () => {
-      const origTxt = btnAnalyze.textContent;
-      btnAnalyze.disabled = true;
-      btnAnalyze.textContent = '⏳ Researching Web & Audio...';
-      try {
-        const res = await fetch('/api/news-creator/analyze', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            video_path: currentVideoPath,
-            topic_text: topicInp ? topicInp.value : '',
-            credit_handle: creditInp ? creditInp.value : '',
-            watermark_text: wmInp ? wmInp.value : 'falconspido.com',
-          })
-        });
-        const data = await parseApiJson(res);
-        if (data.kicker_text && kickerInp) kickerInp.value = data.kicker_text;
-        if (data.highlight_headline && highlightInp) highlightInp.value = data.highlight_headline;
-        if (data.main_headline && headlineInp) headlineInp.value = data.main_headline;
-        if (data.sub_quote && quoteInp) quoteInp.value = data.sub_quote;
-        if (data.caption_full && capTextarea) capTextarea.value = data.caption_full;
+  const btnExact = document.getElementById('news-btn-exact');
+  async function runNewsAnalyze(preserveExact = false) {
+    const activeBtn = preserveExact ? btnExact : btnAnalyze;
+    const origTxt = activeBtn ? activeBtn.textContent : '';
+    if (activeBtn) {
+      activeBtn.disabled = true;
+      activeBtn.textContent = preserveExact ? '⏳ Formatting & Fetching Entity Photos...' : '⏳ Researching Web & Photos...';
+    }
+    try {
+      const res = await fetch('/api/news-creator/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          video_path: currentVideoPath,
+          topic_text: topicInp ? topicInp.value : '',
+          credit_handle: creditInp ? creditInp.value : '',
+          watermark_text: wmInp ? wmInp.value : 'falconspido.com',
+          preserve_exact: preserveExact,
+        })
+      });
+      const data = await parseApiJson(res);
+      if (data.credit_handle && creditInp && !creditInp.value.trim()) creditInp.value = data.credit_handle;
+      if (data.kicker_text && kickerInp) kickerInp.value = data.kicker_text;
+      if (data.highlight_headline && highlightInp) highlightInp.value = data.highlight_headline;
+      if (data.main_headline && headlineInp) headlineInp.value = data.main_headline;
+      if (data.sub_quote && quoteInp) quoteInp.value = data.sub_quote;
+      if (data.caption_full && capTextarea) capTextarea.value = data.caption_full;
 
-        const imgs = [...(data.suggested_images || [])];
-        if (data.fallback_frame && !imgs.includes(data.fallback_frame)) imgs.push(data.fallback_frame);
-        suggestedImages = imgs.slice(0, 8);
-        currentInsetUrl = data.selected_inset || suggestedImages[0] || '';
-        if (insetUrlInp && currentInsetUrl && !currentInsetUrl.startsWith('data:')) {
-          insetUrlInp.value = currentInsetUrl;
-        }
-        renderInsetThumbs();
-        updateLivePreview();
-      } catch (err) {
-        alert('Research failed: ' + (err && err.message ? err.message : err));
-      } finally {
-        btnAnalyze.disabled = false;
-        btnAnalyze.textContent = origTxt;
+      suggestedImages = [...(data.suggested_images || [])].slice(0, 8);
+      currentInsetUrl = data.selected_inset || suggestedImages[0] || '';
+      if (insetUrlInp) {
+        insetUrlInp.value = (currentInsetUrl && !currentInsetUrl.startsWith('data:')) ? currentInsetUrl : '';
       }
-    });
+      renderInsetThumbs();
+      updateLivePreview();
+    } catch (err) {
+      alert('Research failed: ' + (err && err.message ? err.message : err));
+    } finally {
+      if (activeBtn) {
+        activeBtn.disabled = false;
+        activeBtn.textContent = origTxt;
+      }
+    }
   }
+  if (btnAnalyze) btnAnalyze.addEventListener('click', () => runNewsAnalyze(false));
+  if (btnExact) btnExact.addEventListener('click', () => runNewsAnalyze(true));
 
   [wmInp, topBannerInp, kickerInp, highlightInp, headlineInp, quoteInp].forEach(el => {
     if (el) el.addEventListener('input', updateLivePreview);

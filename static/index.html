@@ -987,11 +987,12 @@
         </div>
 
         <div class="control-group">
-          <label class="control-label">🧠 Story / News / Topic Input</label>
-          <textarea id="news-topic-input" class="textarea-styled" rows="4" placeholder="Story, headline ya notes paste karein — ya khali chhod dein taaki Whisper video ki audio sun kar khud research kare..."></textarea>
-          <div class="studio-grid-2" style="margin-top:8px;">
-            <input type="text" id="news-credit-input" class="input-styled" placeholder="Credit (e.g. @rakeshaddlakha)">
-            <button type="button" id="news-btn-analyze" class="btn-primary">🔍 Research &amp; Auto-Fill</button>
+          <label class="control-label">🧠 Story / News / Topic Input (Paste Your Text or Leave Blank)</label>
+          <textarea id="news-topic-input" class="textarea-styled" rows="4" placeholder="Apna original caption/story paste karein ya topic likhein — khali chhodne par Whisper audio sun kar research karega..."></textarea>
+          <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">
+            <input type="text" id="news-credit-input" class="input-styled" placeholder="Credit (e.g. @rakeshaddlakha)" style="flex:1; min-width:130px;">
+            <button type="button" id="news-btn-analyze" class="btn-primary" title="Search web/Wikipedia for latest facts & entity photos + auto-fill">🔍 Research &amp; Auto-Fill</button>
+            <button type="button" id="news-btn-exact" class="btn-secondary" title="Keep your exact story text cleanly without AI rewrite + find verified entity photos">✍️ Keep Exact Text</button>
           </div>
         </div>
 

@@ -224,6 +224,7 @@ def probe_video_info(video_path: Path) -> Dict[str, Any]:
     dur = round(frames / fps, 2) if (fps > 0 and frames > 0) else 0.0
 
     has_audio = False
+    audio_codec = ""
     try:
         res = subprocess.run(
             [FFMPEG_PATH, "-i", str(video_path)],
@@ -232,14 +233,18 @@ def probe_video_info(video_path: Path) -> Dict[str, Any]:
             timeout=8,
             **get_silent_subprocess_kwargs(),
         )
-        has_audio = "Audio:" in (res.stderr or "")
+        stderr_txt = res.stderr or ""
+        has_audio = "Audio:" in stderr_txt
+        ma = re.search(r"Audio:\s*([A-Za-z0-9_]+)", stderr_txt)
+        if ma:
+            audio_codec = ma.group(1).lower()
         if dur <= 0:
-            m = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", res.stderr or "")
+            m = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", stderr_txt)
             if m:
                 dur = round(int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3)), 2)
     except Exception:
         pass
-    return {"width": width, "height": height, "fps": round(fps, 2), "duration": dur, "has_audio": has_audio}
+    return {"width": width, "height": height, "fps": round(fps, 2), "duration": dur, "has_audio": has_audio, "audio_codec": audio_codec}
 
 
 def transcribe_video_audio(video_path: Path) -> str:
@@ -300,16 +305,108 @@ def extract_video_frame_data_uri(video_path: Path, timestamp_sec: float = 1.5) -
     return ""
 
 
-def search_web_context_and_images(query: str) -> Dict[str, Any]:
+def _parse_raw_user_story(raw_text: str, credit_handle: str = "") -> Dict[str, Any]:
     """
-    Searches live web headlines, Wikipedia summary, and web image URLs
-    so the circular inset photo and editorial caption stay grounded in real facts.
+    Cleans raw Instagram/Facebook/X pasted captions into clean paragraphs,
+    detected credit handle, clean hashtags, and bracket keywords while
+    stripping markdown explore-tag URLs and leading social-spam lines.
     """
-    clean_q = re.sub(r"\s+", " ", (query or "").strip())[:140]
+    txt = (raw_text or "").strip()
+    # Unwrap markdown links like [#tag](https://...) -> #tag or [@user](url) -> @user
+    txt = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)", r"\1", txt)
+
+    # Extract 🎥 credit if embedded in raw text
+    detected_credit = (credit_handle or "").strip()
+    m_cred = re.search(r"🎥\s*:?\s*([^\n#\[]+)", txt)
+    if m_cred:
+        cand = re.sub(r"https?://\S+", "", m_cred.group(1)).strip(" ,.;:-")
+        if cand and not detected_credit:
+            detected_credit = cand
+        txt = txt[:m_cred.start()] + " " + txt[m_cred.end():]
+
+    # Strip Copyright Disclaimer boilerplate so it doesn't pollute headlines/body
+    txt = re.sub(r"Copyright Disclaimer\s*:[\s\S]*$", "", txt, flags=re.IGNORECASE).strip()
+
+    # Extract bracket keywords [StartUp, StartUps, ...]
+    extracted_keywords: List[str] = []
+    m_kw = re.search(r"\[([^\[\]]{6,300})\]", txt)
+    if m_kw:
+        extracted_keywords = [k.strip() for k in m_kw.group(1).split(",") if k.strip() and len(k.strip()) < 36][:15]
+        txt = (txt[:m_kw.start()] + " " + txt[m_kw.end():]).strip()
+
+    # Extract hashtags cleanly
+    extracted_tags: List[str] = []
+    for ht in re.findall(r"#[A-Za-z0-9_]+", txt):
+        if ht.lower() not in {t.lower() for t in extracted_tags}:
+            extracted_tags.append(ht)
+    txt = re.sub(r"#[A-Za-z0-9_]+", " ", txt)
+    txt = re.sub(r"https?://\S+", " ", txt)
+
+    # Remove leading short question + concatenated tag mashups like "Itna package hota hai ? ... jokesManager jokes, "
+    if "," in txt[:280]:
+        head_part, rest_part = txt.split(",", 1)
+        if len(head_part) < 280 and ("?" in head_part or re.search(r"[a-z][A-Z]", head_part)):
+            if len(rest_part.strip()) > 60:
+                txt = rest_part.strip()
+
+    txt = re.sub(r"\bstartupindia\b", " ", txt, flags=re.IGNORECASE)
+    txt = re.sub(r"\s+", " ", txt).strip(" ,.;:-")
+    return {
+        "clean_story": txt,
+        "credit": detected_credit or "@creator",
+        "hashtags": extracted_tags[:8],
+        "keywords": extracted_keywords,
+    }
+
+
+def _extract_visual_entity_query(story_text: str) -> str:
+    """
+    Extracts concrete real-world entities (organizations, places, products, people)
+    so Wikipedia & image search return authentic photos rather than generic art.
+    """
+    s = (story_text or "").strip()
+    if not s:
+        return ""
+    stop_entities = {"India", "Indian", "The", "This", "That", "From", "Even", "With", "And", "For", "In", "On", "At", "An", "Its", "US"}
+    # Match multi-word capitalized phrases (e.g. "IIT Kharagpur", "IG Defence", "Applied AI Lab", "Pokhran Field")
+    phrases = re.findall(r"\b(?:[A-Z]{2,}[A-Za-z0-9]*|[A-Z][a-zA-Z0-9]+)(?:\s+(?:[A-Z]{2,}[A-Za-z0-9]*|[A-Z][a-zA-Z0-9]+)){0,2}", s)
+    clean_phrases = []
+    for ph in phrases:
+        parts = [w for w in ph.split() if w not in stop_entities]
+        cand = " ".join(parts).strip()
+        if len(cand) >= 3 and cand.lower() not in {p.lower() for p in clean_phrases}:
+            clean_phrases.append(cand)
+    if clean_phrases:
+        return clean_phrases[0][:80]
+    return _extract_search_keywords(s)
+
+
+def _is_url_reachable_image(url: str) -> bool:
+    """Verifies candidate image URL loads cleanly (> 2 KB real image) before showing in UI."""
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 Chrome/131.0.0.0"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            ct = (resp.headers.get("Content-Type") or "").lower()
+            if "image/" not in ct:
+                return False
+            chunk = resp.read(4096)
+            return len(chunk) >= 1500
+    except Exception:
+        return False
+
+
+def search_web_context_and_images(query: str, entity_query: str = "") -> Dict[str, Any]:
+    """
+    Searches Wikipedia/Wikimedia FIRST for authentic concrete entity photos,
+    then DuckDuckGo HTML for fresh web headlines/snippets, then relevance-gated Bing Images.
+    """
+    wiki_q = re.sub(r"\s+", " ", (entity_query or query or "").strip())[:90]
+    web_q = re.sub(r"\s+", " ", (query or entity_query or "").strip())[:140]
     snippets: List[str] = []
-    images: List[str] = []
-    if not clean_q:
-        return {"snippets": snippets, "images": images}
+    wiki_images: List[str] = []
+    bing_images: List[str] = []
+    if not web_q and not wiki_q:
+        return {"snippets": snippets, "images": []}
 
     headers = {
         "User-Agent": (
@@ -319,64 +416,24 @@ def search_web_context_and_images(query: str) -> Dict[str, Any]:
         "Accept-Language": "en-US,en;q=0.9",
     }
 
-    # 1. DuckDuckGo HTML search for live web news context
-    try:
-        r = requests.get(
-            "https://html.duckduckgo.com/html/",
-            params={"q": clean_q},
-            headers=headers,
-            timeout=8,
-        )
-        if r.ok:
-            for m in re.finditer(r'<a[^>]*class="result__snippet"[^>]*>(.*?)</a>', r.text, re.S):
-                txt = html.unescape(re.sub(r"<[^>]+>", " ", m.group(1)))
-                txt = re.sub(r"\s+", " ", txt).strip()
-                if txt and len(txt) > 25:
-                    snippets.append(txt)
-                if len(snippets) >= 5:
-                    break
-    except Exception:
-        pass
-
-    # 2. Bing Image Search HTML (clean direct media URLs inside murl JSON attributes)
-    try:
-        r_img = requests.get(
-            "https://www.bing.com/images/search",
-            params={"q": clean_q, "form": "HDRSC2", "first": "1"},
-            headers=headers,
-            timeout=8,
-        )
-        if r_img.ok:
-            for m in re.finditer(r'murl&quot;:&quot;(https?://[^&]+?)&quot;', r_img.text):
-                u = html.unescape(m.group(1))
-                if not any(bad in u.lower() for bad in (
-                    "shutterstock", "gettyimages", "alamy", "istockphoto", "123rf",
-                    "ftcdn.net", "depositphotos", "dreamstime", "vecteezy",
-                    "pinimg.com", "pinterest.", ".svg",
-                )):
-                    if u not in images:
-                        images.append(u)
-                if len(images) >= 6:
-                    break
-    except Exception:
-        pass
-
-    # 3. Wikipedia Media/Summary fallback for crisp clean topic images
-    if len(images) < 3:
+    # 1. Wikipedia / Wikimedia FIRST for concrete real-world entity photography (e.g. IIT Kharagpur, Anthropic, Pokhran)
+    for wq in dict.fromkeys([wiki_q, web_q]):
+        if not wq or len(wiki_images) >= 4:
+            continue
         try:
             wiki_r = requests.get(
                 "https://en.wikipedia.org/w/api.php",
                 params={
                     "action": "query",
                     "generator": "search",
-                    "gsrsearch": clean_q,
-                    "gsrlimit": 3,
+                    "gsrsearch": wq,
+                    "gsrlimit": 4,
                     "prop": "pageimages|extracts",
                     "exintro": 1,
                     "explaintext": 1,
                     "exsentences": 2,
                     "piprop": "thumbnail",
-                    "pithumbsize": 600,
+                    "pithumbsize": 800,
                     "format": "json",
                 },
                 headers={"User-Agent": "FondPeaceStudio/3.0"},
@@ -389,12 +446,72 @@ def search_web_context_and_images(query: str) -> Dict[str, Any]:
                     if ext and ext not in snippets:
                         snippets.append(ext)
                     thumb = (page.get("thumbnail") or {}).get("source")
-                    if thumb and thumb not in images:
-                        images.append(thumb)
+                    if thumb and not thumb.lower().endswith(".svg") and thumb not in wiki_images:
+                        wiki_images.append(thumb)
         except Exception:
             pass
 
-    return {"snippets": snippets[:5], "images": images[:6]}
+    # 2. DuckDuckGo HTML search for latest live web context
+    if web_q:
+        try:
+            r = requests.get(
+                "https://html.duckduckgo.com/html/",
+                params={"q": web_q},
+                headers=headers,
+                timeout=8,
+            )
+            if r.ok:
+                for m in re.finditer(r'<a[^>]*class="result__snippet"[^>]*>(.*?)</a>', r.text, re.S):
+                    txt = html.unescape(re.sub(r"<[^>]+>", " ", m.group(1)))
+                    txt = re.sub(r"\s+", " ", txt).strip()
+                    if txt and len(txt) > 25 and txt not in snippets:
+                        snippets.append(txt)
+                    if len(snippets) >= 5:
+                        break
+        except Exception:
+            pass
+
+    # 3. Relevance-gated Bing Image Search ONLY as secondary candidate list
+    entity_tokens = [w.lower() for w in re.findall(r"[A-Za-z0-9]{3,}", wiki_q or web_q)]
+    ban_domains = (
+        "shutterstock", "gettyimages", "alamy", "istockphoto", "123rf",
+        "ftcdn.net", "depositphotos", "dreamstime", "vecteezy",
+        "pinimg.com", "pinterest.", "wattpad", "deviantart", "tenor.com",
+        "giphy.com", "quoracdn.net", "lookaside", ".svg",
+    )
+    if len(wiki_images) < 4 and (wiki_q or web_q):
+        try:
+            r_img = requests.get(
+                "https://www.bing.com/images/search",
+                params={"q": (wiki_q or web_q), "form": "HDRSC2", "first": "1"},
+                headers=headers,
+                timeout=7,
+            )
+            if r_img.ok:
+                for m in re.finditer(r'murl&quot;:&quot;(https?://[^&]+?)&quot;', r_img.text):
+                    u = html.unescape(m.group(1))
+                    ul = u.lower()
+                    if any(bad in ul for bad in ban_domains):
+                        continue
+                    # Gate strictly: require entity token in URL/filename unless fallback needed
+                    if entity_tokens and not any(tok in ul for tok in entity_tokens):
+                        continue
+                    if u not in wiki_images and u not in bing_images:
+                        bing_images.append(u)
+                    if len(bing_images) >= 4:
+                        break
+        except Exception:
+            pass
+
+    # Verify reachability in parallel-lite / quick loop so UI gets zero broken thumbnails
+    verified: List[str] = []
+    for cand in (wiki_images + bing_images)[:8]:
+        if _is_url_reachable_image(cand):
+            verified.append(cand)
+        if len(verified) >= 6:
+            break
+
+    return {"snippets": snippets[:5], "images": verified}
 
 
 def _download_image_as_data_uri(url: str) -> str:
@@ -432,30 +549,77 @@ def _download_image_as_data_uri(url: str) -> str:
         return ""
 
 
+def _trim_complete_words(text: str, max_chars: int) -> str:
+    """Trims cleanly on word boundaries, keeps currency+unit pairs intact, and drops hanging words."""
+    t = re.sub(r"\s+", " ", (text or "").strip())
+    all_words = t.split()
+    if len(t) <= max_chars:
+        return t.strip(" ,.;:-")
+
+    chosen = []
+    cur_len = 0
+    for idx, w in enumerate(all_words):
+        add = len(w) + (1 if chosen else 0)
+        # Allow slight slack (+10 chars) to finish a currency+unit pair (e.g. "Rs 9 crore") or short final word
+        limit = max_chars + (12 if (chosen and re.match(r"^(?:crore|lakh|lakhs|million|billion|km|hours|%|viral)\.?$", w, re.I)) else 0)
+        if cur_len + add > limit and len(chosen) >= 3:
+            break
+        chosen.append(w)
+        cur_len += add
+
+    hanging = {
+        "is", "are", "was", "were", "has", "have", "had", "been", "being", "going",
+        "a", "an", "the", "to", "of", "on", "in", "for", "from", "with", "at", "by",
+        "and", "or", "that", "as", "rs", "rs.",
+    }
+    while len(chosen) > 3 and (chosen[-1].lower().strip(".,:;-") in hanging or re.match(r"^\d+(?:\.\d+)?$", chosen[-1])):
+        chosen.pop()
+    return " ".join(chosen).strip(" ,.;:-")
+
+
 def _build_deterministic_editorial_pack(
     topic_text: str,
     transcript: str,
     web_snippets: List[str],
     credit_handle: str,
     watermark_text: str,
+    parsed_meta: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Deterministic news/creator editorial copy generator when Gemini keys are unavailable or exhausted."""
-    combined = (topic_text or "").strip() or (transcript or "").strip() or "Latest Trending Update"
-    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", combined) if len(s.strip()) > 12]
-    first = sentences[0] if sentences else combined[:90]
-    words = re.findall(r"[A-Za-z0-9₹$%+-]+", first)
+    """
+    Preserves authentic user facts/numbers/hashtags/credit and builds complete,
+    natural overlay headlines without slicing words mid-token.
+    """
+    meta = parsed_meta or _parse_raw_user_story(topic_text, credit_handle)
+    clean_body = meta["clean_story"] or (transcript or "").strip() or "Latest Story Update"
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", clean_body) if len(s.strip()) > 10]
 
-    highlight = " ".join(words[:5]) if words else "Trending Story Update"
-    main_line = " ".join(words[5:15]) if len(words) > 5 else (sentences[1][:85] if len(sentences) > 1 else "Key Highlights And Complete Breakdown")
-    quote_line = f'"{first[:78].rstrip(".")}"'
+    num_sentence = next((s for s in sentences if re.search(r"(Rs\.?|₹|\$|crore|lakh|km|%|hours)", s, re.I)), sentences[0] if sentences else clean_body)
+    lead_sentence = sentences[0] if sentences else clean_body
 
-    p1 = " ".join(sentences[:2]) if sentences else combined
-    p2 = " ".join(sentences[2:4]) if len(sentences) > 2 else (web_snippets[0] if web_snippets else "The update highlights why creators, builders, and everyday viewers are tracking this closely right now.")
-    p3 = " ".join(sentences[4:6]) if len(sentences) > 4 else "Follow for daily visual breakdowns, verified context, and sharp stories."
+    highlight = _trim_complete_words(num_sentence, 52) or "Latest Viral Story"
+    headline_src = sentences[1] if (len(sentences) > 1 and num_sentence == sentences[0]) else (sentences[0] if len(sentences) > 1 else num_sentence)
+    main_line = _trim_complete_words(headline_src, 76) or "Complete Story Breakdown & Key Facts"
+    quote_src = num_sentence if headline_src == lead_sentence else lead_sentence
+    quote_line = f'"{_trim_complete_words(quote_src.rstrip("."), 68)}"'
 
-    credit_clean = (credit_handle or "").strip() or "@creator"
-    tags = ["#startup", "#startups", "#founder", "#india", "#trending"]
-    keywords = ["StartUp", "StartUps", "Founder", "Founders", "Business", "Innovation", "Trending", "Creator", "Growth", "News"]
+    # Keep user's real paragraphs cleanly split into 3 readable sections
+    if len(sentences) >= 5:
+        n = len(sentences)
+        p1 = " ".join(sentences[: max(2, n // 3)])
+        p2 = " ".join(sentences[max(2, n // 3) : max(4, (2 * n) // 3)])
+        p3 = " ".join(sentences[max(4, (2 * n) // 3) :])
+    elif len(sentences) >= 3:
+        p1 = " ".join(sentences[:2])
+        p2 = sentences[2]
+        p3 = web_snippets[0] if web_snippets else "Follow for daily stories, real context, and concise visual breakdowns."
+    else:
+        p1 = clean_body
+        p2 = web_snippets[0] if web_snippets else "Shared for informational awareness and community discussion."
+        p3 = web_snippets[1] if len(web_snippets) > 1 else "Follow for verified updates and creator perspectives."
+
+    credit_clean = (credit_handle or "").strip() or meta.get("credit") or "@creator"
+    tags = meta.get("hashtags") or ["#startup", "#startups", "#founder", "#india", "#trending"]
+    keywords = meta.get("keywords") or ["StartUp", "StartUps", "Founder", "Founders", "Business", "India", "Trending", "Story"]
 
     caption_full = (
         f"{p1}\n\n"
@@ -467,15 +631,17 @@ def _build_deterministic_editorial_pack(
         f"{COPYRIGHT_DISCLAIMER}"
     )
 
+    kicker = "STARTUP:" if any("startup" in t.lower() or "founder" in t.lower() for t in tags + keywords) else "TRENDING:"
+
     return {
         "top_banner_text": "",
         "watermark_text": (watermark_text or "falconspido.com").strip() or "falconspido.com",
-        "kicker_text": "TRENDING:",
+        "kicker_text": kicker,
         "highlight_headline": highlight,
         "main_headline": main_line,
         "sub_quote": quote_line,
         "credit_handle": credit_clean,
-        "search_query": " ".join(words[:6]) or "startup technology india",
+        "search_query": _extract_visual_entity_query(clean_body),
         "caption_full": caption_full,
     }
 
@@ -487,10 +653,13 @@ def _generate_ai_editorial_pack(
     credit_handle: str,
     watermark_text: str,
     niche: str = "Startups, Tech & Current Affairs",
+    parsed_meta: Optional[Dict[str, Any]] = None,
+    preserve_exact: bool = False,
 ) -> Dict[str, Any]:
-    """Generates punchy viral reel overlays + 3-paragraph caption + disclaimer via Gemini."""
-    if not GEMINI_KEYS:
-        return _build_deterministic_editorial_pack(topic_text, transcript, web_snippets, credit_handle, watermark_text)
+    """Generates punchy viral reel overlays + 3-paragraph caption + disclaimer via Gemini or deterministic exact-preserve."""
+    meta = parsed_meta or _parse_raw_user_story(topic_text, credit_handle)
+    if preserve_exact or not GEMINI_KEYS:
+        return _build_deterministic_editorial_pack(topic_text, transcript, web_snippets, credit_handle, watermark_text, parsed_meta=meta)
 
     context_block = "\n".join(f"- {s}" for s in (web_snippets or [])[:4]) or "- No extra web snippets"
     prompt = f"""You are the Lead News & Viral Commentary Reel Producer for {watermark_text or 'falconspido.com'}.
@@ -572,7 +741,7 @@ RETURN STRICT JSON ONLY (no markdown code fences) with these exact keys:
                 }
             except Exception:
                 continue
-    return _build_deterministic_editorial_pack(topic_text, transcript, web_snippets, credit_handle, watermark_text)
+    return _build_deterministic_editorial_pack(topic_text, transcript, web_snippets, credit_handle, watermark_text, parsed_meta=meta)
 
 
 def _derive_topic_from_filename(vpath: Optional[Path]) -> str:
@@ -604,49 +773,57 @@ def analyze_news_creator_source(
     credit_handle: str = "",
     watermark_text: str = "falconspido.com",
     niche: str = "Startups, Tech & Current Affairs",
+    preserve_exact: bool = False,
 ) -> Dict[str, Any]:
-    """Runs Whisper (when needed) + Web Search + Image Search + Editorial Packaging."""
+    """Runs Whisper (when needed) + Wikipedia/Web Search + Verified Image Search + Editorial Packaging."""
     vpath = resolve_video_path(video_path_str)
     video_info = probe_video_info(vpath) if vpath else {"width": 1080, "height": 1920, "duration": 0, "has_audio": False}
 
+    raw_topic = (topic_text or "").strip()
+    parsed_meta = _parse_raw_user_story(raw_topic, credit_handle)
+    clean_topic = parsed_meta["clean_story"]
+
     transcript = ""
     fallback_frame = ""
-    clean_topic = (topic_text or "").strip()
     if vpath:
-        # Skip heavy CPU Whisper when the user already supplied story/topic notes
         if video_info.get("has_audio") and len(clean_topic) < 25:
             transcript = transcribe_video_audio(vpath)
         fallback_frame = extract_video_frame_data_uri(vpath, min(2.0, max(0.5, (video_info.get("duration") or 3.0) * 0.25)))
 
     effective_topic = clean_topic or transcript or _derive_topic_from_filename(vpath)
+    entity_query = _extract_visual_entity_query(effective_topic)
     seed_words = _extract_search_keywords(effective_topic)
-    web_data = search_web_context_and_images(seed_words) if seed_words else {"snippets": [], "images": []}
+    web_data = search_web_context_and_images(seed_words, entity_query=entity_query) if (seed_words or entity_query) else {"snippets": [], "images": []}
 
     pack = _generate_ai_editorial_pack(
         topic_text=effective_topic,
         transcript=transcript,
         web_snippets=web_data.get("snippets") or [],
-        credit_handle=credit_handle,
+        credit_handle=parsed_meta.get("credit") or credit_handle,
         watermark_text=watermark_text,
         niche=niche,
+        parsed_meta=parsed_meta,
+        preserve_exact=preserve_exact,
     )
 
-    # Second targeted image search if AI produced a cleaner search_query
     images = list(web_data.get("images") or [])
-    if pack.get("search_query") and pack["search_query"].lower() != seed_words.lower():
-        extra_web = search_web_context_and_images(pack["search_query"])
+    if pack.get("search_query") and pack["search_query"].lower() not in (entity_query.lower(), seed_words.lower()):
+        extra_web = search_web_context_and_images(pack["search_query"], entity_query=pack["search_query"])
         for u in extra_web.get("images") or []:
             if u not in images:
                 images.append(u)
 
-    # Prefer clean video frame when no explicit topic/speech was given, while keeping web candidates selectable
     has_rich_context = bool(clean_topic or transcript)
-    selected_inset = (images[0] if (has_rich_context and images) else (fallback_frame or (images[0] if images else "")))
+    selected_inset = images[0] if (has_rich_context and images) else (fallback_frame or "")
+    sugg = list(images)
+    if fallback_frame:
+        sugg.append(fallback_frame)
     return {
         "video_info": video_info,
         "transcript": transcript,
         "web_snippets": web_data.get("snippets") or [],
-        "suggested_images": ([fallback_frame] + images if fallback_frame else images)[:7],
+        "entity_query": entity_query,
+        "suggested_images": sugg[:7],
         "fallback_frame": fallback_frame,
         "selected_inset": selected_inset,
         **pack,
@@ -707,11 +884,11 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str) -> str:
   .bottom-scrim {{
     position: absolute;
     left: 0; right: 0; bottom: 0;
-    height: 920px;
+    height: 820px;
     background: linear-gradient(
       0deg,
       {theme['scrim_bottom']} 0%,
-      {theme['scrim_bottom']} 40%,
+      {theme['scrim_bottom']} 42%,
       rgba(6, 9, 18, 0.72) 72%,
       rgba(6, 9, 18, 0.0) 100%
     );
@@ -761,20 +938,20 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str) -> str:
   }}
   .lower-zone {{
     position: absolute;
-    left: 56px;
-    right: 56px;
-    bottom: 128px;
+    left: 52px;
+    right: 52px;
+    bottom: 92px;
     z-index: 10;
   }}
   .inset-row {{
     position: relative;
-    height: 310px;
+    height: 280px;
     margin-bottom: 14px;
   }}
   .kicker-wrap {{
     position: absolute;
     left: 0;
-    bottom: 10px;
+    bottom: 8px;
   }}
   .kicker-pill {{
     display: inline-block;
@@ -783,7 +960,7 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str) -> str:
     padding: 10px 24px;
     border-radius: 13px;
     font-family: 'StudioHead', 'Segoe UI', sans-serif;
-    font-size: 40px;
+    font-size: 38px;
     font-weight: 900;
     letter-spacing: 0.6px;
     text-transform: uppercase;
@@ -791,21 +968,21 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str) -> str:
   }}
   .arrow-svg {{
     position: absolute;
-    left: 265px;
-    bottom: 42px;
-    width: 280px;
-    height: 170px;
+    left: 260px;
+    bottom: 36px;
+    width: 285px;
+    height: 155px;
     overflow: visible;
     filter: drop-shadow(0 6px 14px rgba(0,0,0,0.65));
   }}
   .inset-circle {{
     position: absolute;
     right: 6px;
-    bottom: 24px;
-    width: 310px;
-    height: 310px;
+    bottom: 18px;
+    width: 280px;
+    height: 280px;
     border-radius: 50%;
-    border: 9px solid {theme['ring_color']};
+    border: 8px solid {theme['ring_color']};
     overflow: hidden;
     background: #0f172a;
     box-shadow: 0 22px 50px rgba(0,0,0,0.72), 0 0 36px rgba(255,255,255,0.14);
@@ -857,7 +1034,7 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str) -> str:
   {f'<div class="top-banner"><div class="top-banner-pill">{top_banner}</div></div>' if top_banner else ''}
 
   <div class="lower-zone">
-    <div class="inset-row" style="height:{'310px' if show_inset else '88px'};">
+    <div class="inset-row" style="height:{'280px' if show_inset else '84px'};">
       {f'<div class="kicker-wrap"><div class="kicker-pill">{kicker}</div></div>' if kicker else ''}
       {f'''
       <svg class="arrow-svg" viewBox="0 0 280 170" fill="none">
@@ -938,9 +1115,8 @@ async def render_news_creator_reel(spec: Dict[str, Any], progress_callback=None)
             "[base][1:v]overlay=0:0:shortest=1[outv]"
         )
     else:
-        # Clean vertical cover crop slightly biased upwards so speaker faces stay clear above the lower third
         vf_chain = (
-            "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,"
+            "[0:v]scale=1080:1920:flags=lanczos:force_original_aspect_ratio=increase,"
             "crop=1080:1920:(iw-1080)/2:min(ih-1920\\,max(0\\,(ih-1920)/4)),"
             "setsar=1[base];"
             "[base][1:v]overlay=0:0:shortest=1[outv]"
@@ -954,11 +1130,15 @@ async def render_news_creator_reel(spec: Dict[str, Any], progress_callback=None)
         "-map", "[outv]",
     ]
     if video_info.get("has_audio"):
-        cmd.extend(["-map", "0:a:0", "-c:a", "aac", "-b:a", "192k", "-ar", "48000"])
+        if video_info.get("audio_codec") in ("aac", "mp3"):
+            cmd.extend(["-map", "0:a:0", "-c:a", "copy"])
+        else:
+            cmd.extend(["-map", "0:a:0", "-c:a", "aac", "-b:a", "192k", "-ar", "48000"])
     else:
         cmd.extend(["-an"])
     cmd.extend([
-        "-c:v", "libx264", "-preset", "faster", "-crf", "18",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
+        "-maxrate", "6500k", "-bufsize", "12000k",
         "-r", "30", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
         "-shortest", str(final_mp4),
     ])
@@ -969,7 +1149,7 @@ async def render_news_creator_reel(spec: Dict[str, Any], progress_callback=None)
         cmd,
         capture_output=True,
         text=True,
-        timeout=240,
+        timeout=600,
         **get_silent_subprocess_kwargs(),
     )
     try:

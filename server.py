@@ -700,6 +700,7 @@ class NewsAnalyzeRequest(BaseModel):
     credit_handle: str = ""
     watermark_text: str = "falconspido.com"
     niche: str = "Startups, Tech & Current Affairs"
+    preserve_exact: bool = False
 
 
 class NewsRenderRequest(BaseModel):
@@ -789,6 +790,7 @@ async def news_creator_analyze(req: NewsAnalyzeRequest):
             credit_handle=req.credit_handle,
             watermark_text=req.watermark_text,
             niche=req.niche,
+            preserve_exact=req.preserve_exact,
         )
         return {"success": True, **res}
     except Exception as exc:
