@@ -709,6 +709,8 @@ class NewsRenderRequest(BaseModel):
     watermark_text: str = "falconspido.com"
     show_watermark: bool = True
     watermark_pos: str = "top-right"
+    watermark_bg_style: str = "theme"
+    watermark_logo_url: str = ""
     top_banner_text: str = ""
     kicker_text: str = "TRENDING:"
     highlight_headline: str = ""
@@ -763,7 +765,10 @@ async def news_creator_upload_video(file: UploadFile = File(...)):
 async def news_creator_upload_inset(file: UploadFile = File(...)):
     raw = await file.read(8 * 1024 * 1024)
     ext = Path(file.filename or "inset.jpg").suffix.lower().lstrip(".") or "jpeg"
-    mime = "image/png" if ext == "png" else ("image/webp" if ext == "webp" else "image/jpeg")
+    mime = (
+        "image/svg+xml" if ext == "svg"
+        else ("image/png" if ext == "png" else ("image/webp" if ext == "webp" else "image/jpeg"))
+    )
     import base64
     return {"success": True, "data_uri": f"data:{mime};base64,{base64.b64encode(raw).decode('ascii')}"}
 

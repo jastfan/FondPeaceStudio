@@ -2894,6 +2894,13 @@ if (btnCopyLanUrl) {
   const wmInp = document.getElementById('news-watermark-input');
   const showWmChk = document.getElementById('news-show-wm-check');
   const wmPosSel = document.getElementById('news-wm-pos-select');
+  const wmBgSel = document.getElementById('news-wm-bg-select');
+  const wmBgColorInp = document.getElementById('news-wm-bg-color');
+  const wmLogoDrop = document.getElementById('news-wm-logo-dropzone');
+  const wmLogoFileInp = document.getElementById('news-wm-logo-file');
+  const wmLogoLabel = document.getElementById('news-wm-logo-label');
+  const btnClearLogo = document.getElementById('news-btn-clear-logo');
+  const pvWmLogo = document.getElementById('news-pv-wm-logo');
   const topBannerInp = document.getElementById('news-top-banner-input');
   const kickerInp = document.getElementById('news-kicker-input');
   const highlightInp = document.getElementById('news-highlight-input');
@@ -2928,24 +2935,76 @@ if (btnCopyLanUrl) {
 
   if (!liveStage || !localSel) return;
 
-  let currentThemeId = 'falcon_midnight';
+  let currentThemeId = 'crimson_pulse';
   let currentVideoPath = '';
   let currentInsetUrl = '';
+  let currentWmLogoUrl = '';
   let themeList = [];
   let suggestedImages = [];
+
+  function getSelectedWmBgStyle() {
+    if (!wmBgSel) return 'theme';
+    if (wmBgSel.value === 'custom' && wmBgColorInp) return wmBgColorInp.value || '#1e293b';
+    return wmBgSel.value || 'theme';
+  }
 
   function updateLivePreview() {
     const themeObj = themeList.find(t => t.id === currentThemeId);
     liveStage.className = `news-live-stage theme-${currentThemeId}${fitSel && fitSel.value === 'blur_fit' ? ' fit-blur' : ''}`;
     if (activeThemeBadge && themeObj) activeThemeBadge.textContent = themeObj.name;
 
-    const wmTxt = (wmInp && wmInp.value.trim()) || 'falconspido.com';
-    const wmVisible = !showWmChk || showWmChk.checked;
+    const rawWmTxt = wmInp ? wmInp.value.trim() : 'falconspido.com';
+    const wmVisible = (!showWmChk || showWmChk.checked) && (Boolean(rawWmTxt) || Boolean(currentWmLogoUrl));
+    const bgStyle = getSelectedWmBgStyle();
+    if (wmBgColorInp) wmBgColorInp.style.display = (wmBgSel && wmBgSel.value === 'custom') ? 'block' : 'none';
     if (pvWm) {
       pvWm.style.display = wmVisible ? 'inline-flex' : 'none';
       pvWm.classList.toggle('left', wmPosSel && wmPosSel.value === 'top-left');
+      if (bgStyle === 'transparent') {
+        pvWm.style.background = 'transparent';
+        pvWm.style.border = 'none';
+        pvWm.style.color = '#ffffff';
+        pvWm.style.boxShadow = 'none';
+      } else if (bgStyle === 'magenta') {
+        pvWm.style.background = '#D81B60';
+        pvWm.style.border = '1px solid rgba(255,255,255,0.3)';
+        pvWm.style.color = '#ffffff';
+        pvWm.style.boxShadow = '0 4px 12px rgba(0,0,0,0.45)';
+      } else if (bgStyle === 'white_pill') {
+        pvWm.style.background = 'rgba(255,255,255,0.94)';
+        pvWm.style.border = '1px solid rgba(15,23,42,0.12)';
+        pvWm.style.color = '#0f172a';
+        pvWm.style.boxShadow = '0 4px 12px rgba(0,0,0,0.35)';
+      } else if (bgStyle === 'dark_glass') {
+        pvWm.style.background = 'rgba(10,14,24,0.84)';
+        pvWm.style.border = '1px solid rgba(255,255,255,0.28)';
+        pvWm.style.color = '#ffffff';
+        pvWm.style.boxShadow = '0 4px 12px rgba(0,0,0,0.45)';
+      } else if (/^#[0-9a-fA-F]{6}$/.test(bgStyle)) {
+        pvWm.style.background = bgStyle;
+        pvWm.style.border = '1px solid rgba(255,255,255,0.35)';
+        pvWm.style.color = '#ffffff';
+        pvWm.style.boxShadow = '0 4px 12px rgba(0,0,0,0.45)';
+      } else {
+        pvWm.style.background = '';
+        pvWm.style.border = '';
+        pvWm.style.color = '';
+        pvWm.style.boxShadow = '';
+      }
     }
-    if (pvWmText) pvWmText.textContent = wmTxt;
+    if (pvWmLogo) {
+      if (currentWmLogoUrl) {
+        pvWmLogo.src = currentWmLogoUrl;
+        pvWmLogo.style.display = 'block';
+      } else {
+        pvWmLogo.style.display = 'none';
+        pvWmLogo.removeAttribute('src');
+      }
+    }
+    if (pvWmText) {
+      pvWmText.style.display = rawWmTxt ? 'inline' : 'none';
+      pvWmText.textContent = rawWmTxt;
+    }
 
     const tbTxt = (topBannerInp && topBannerInp.value.trim()) || '';
     if (pvTopBanner) {
@@ -3196,12 +3255,63 @@ if (btnCopyLanUrl) {
   if (btnAnalyze) btnAnalyze.addEventListener('click', () => runNewsAnalyze(false));
   if (btnExact) btnExact.addEventListener('click', () => runNewsAnalyze(true));
 
-  [wmInp, topBannerInp, kickerInp, highlightInp, headlineInp, quoteInp].forEach(el => {
+  [wmInp, wmBgColorInp, topBannerInp, kickerInp, highlightInp, headlineInp, quoteInp].forEach(el => {
     if (el) el.addEventListener('input', updateLivePreview);
   });
-  [showWmChk, wmPosSel, showInsetChk, fitSel].forEach(el => {
+  [showWmChk, wmPosSel, wmBgSel, showInsetChk, fitSel].forEach(el => {
     if (el) el.addEventListener('change', updateLivePreview);
   });
+
+  async function handleWmLogoFile(file) {
+    if (!file) return;
+    if (wmLogoLabel) wmLogoLabel.textContent = `Uploading ${file.name}...`;
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/news-creator/upload-inset', { method: 'POST', body: fd });
+      const data = await parseApiJson(res);
+      if (data.success && data.data_uri) {
+        currentWmLogoUrl = data.data_uri;
+        if (wmLogoLabel) wmLogoLabel.textContent = `✓ ${file.name.slice(0, 18)}`;
+        if (btnClearLogo) btnClearLogo.style.display = 'inline';
+        updateLivePreview();
+      }
+    } catch (err) {
+      if (wmLogoLabel) wmLogoLabel.textContent = 'Upload or Drop Logo';
+      alert('Logo upload failed: ' + err.message);
+    }
+  }
+  if (wmLogoDrop && wmLogoFileInp) {
+    wmLogoDrop.addEventListener('click', (e) => {
+      if (e.target === btnClearLogo) return;
+      wmLogoFileInp.click();
+    });
+    wmLogoFileInp.addEventListener('change', () => {
+      const f = wmLogoFileInp.files && wmLogoFileInp.files[0];
+      if (f) handleWmLogoFile(f);
+      wmLogoFileInp.value = '';
+    });
+    wmLogoDrop.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      wmLogoDrop.classList.add('dragover');
+    });
+    wmLogoDrop.addEventListener('dragleave', () => wmLogoDrop.classList.remove('dragover'));
+    wmLogoDrop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      wmLogoDrop.classList.remove('dragover');
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) handleWmLogoFile(f);
+    });
+  }
+  if (btnClearLogo) {
+    btnClearLogo.addEventListener('click', (e) => {
+      e.stopPropagation();
+      currentWmLogoUrl = '';
+      if (wmLogoLabel) wmLogoLabel.textContent = 'Upload or Drop Logo';
+      btnClearLogo.style.display = 'none';
+      updateLivePreview();
+    });
+  }
 
   if (btnCopyCap && capTextarea) {
     btnCopyCap.addEventListener('click', async () => {
@@ -3286,6 +3396,8 @@ if (btnCopyLanUrl) {
             watermark_text: wmInp ? wmInp.value : 'falconspido.com',
             show_watermark: !showWmChk || showWmChk.checked,
             watermark_pos: wmPosSel ? wmPosSel.value : 'top-right',
+            watermark_bg_style: getSelectedWmBgStyle(),
+            watermark_logo_url: currentWmLogoUrl,
             top_banner_text: topBannerInp ? topBannerInp.value : '',
             kicker_text: kickerInp ? kickerInp.value : '',
             highlight_headline: highlightInp ? highlightInp.value : '',

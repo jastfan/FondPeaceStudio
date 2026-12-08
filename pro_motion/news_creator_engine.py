@@ -56,40 +56,42 @@ NEWS_CREATOR_THEMES: Dict[str, Dict[str, str]] = {
     "crimson_pulse": {
         "id": "crimson_pulse",
         "name": "Crimson Breaking",
-        "desc": "Charcoal vignette, Vivid Crimson bar, crisp white headline",
+        "desc": "Pure overlay, Vibrant Magenta #D81B60 bar, crisp #FFFFFF headline",
         "kicker_bg": "#ffffff",
-        "kicker_fg": "#0f172a",
-        "pill_bg": "linear-gradient(90deg, #e11d48, #ec4899)",
+        "kicker_fg": "#000000",
+        "kicker_shadow": "#D81B60",
+        "pill_bg": "#D81B60",
         "pill_fg": "#ffffff",
         "headline_fg": "#ffffff",
-        "quote_fg": "#cbd5e1",
+        "quote_fg": "#F2F2F2",
         "ring_color": "#ffffff",
         "arrow_color": "#ffffff",
-        "watermark_bg": "rgba(15, 23, 42, 0.72)",
+        "watermark_bg": "transparent",
         "watermark_fg": "#ffffff",
-        "watermark_border": "rgba(244, 63, 94, 0.55)",
-        "top_banner_bg": "rgba(225, 29, 72, 0.92)",
+        "watermark_border": "transparent",
+        "top_banner_bg": "rgba(216, 27, 96, 0.94)",
         "top_banner_fg": "#ffffff",
-        "scrim_bottom": "rgba(5, 5, 10, 0.96)",
+        "scrim_bottom": "transparent",
     },
     "emerald_desk": {
         "id": "emerald_desk",
         "name": "Emerald Studio",
-        "desc": "Deep slate fade, Emerald highlight bar, Mint border",
-        "kicker_bg": "#ecfdf5",
-        "kicker_fg": "#064e3b",
+        "desc": "Deep matte black scrim, Emerald #059669 bar, crisp editorial type",
+        "kicker_bg": "#ffffff",
+        "kicker_fg": "#000000",
+        "kicker_shadow": "#10b981",
         "pill_bg": "linear-gradient(90deg, #059669, #10b981)",
         "pill_fg": "#ffffff",
-        "headline_fg": "#f8fafc",
-        "quote_fg": "#a7f3d0",
-        "ring_color": "#34d399",
-        "arrow_color": "#a7f3d0",
-        "watermark_bg": "rgba(6, 78, 59, 0.78)",
-        "watermark_fg": "#ecfdf5",
-        "watermark_border": "rgba(52, 211, 153, 0.55)",
+        "headline_fg": "#ffffff",
+        "quote_fg": "#F3F4F6",
+        "ring_color": "#ffffff",
+        "arrow_color": "#ffffff",
+        "watermark_bg": "transparent",
+        "watermark_fg": "#ffffff",
+        "watermark_border": "transparent",
         "top_banner_bg": "rgba(5, 150, 105, 0.92)",
         "top_banner_fg": "#ffffff",
-        "scrim_bottom": "rgba(3, 12, 10, 0.96)",
+        "scrim_bottom": "rgba(0, 0, 0, 0.98)",
     },
     "amber_editorial": {
         "id": "amber_editorial",
@@ -342,12 +344,12 @@ def _parse_raw_user_story(raw_text: str, credit_handle: str = "") -> Dict[str, A
     txt = re.sub(r"#[A-Za-z0-9_]+", " ", txt)
     txt = re.sub(r"https?://\S+", " ", txt)
 
-    # Remove leading short question + concatenated tag mashups like "Itna package hota hai ? ... jokesManager jokes, "
-    if "," in txt[:280]:
-        head_part, rest_part = txt.split(",", 1)
-        if len(head_part) < 280 and ("?" in head_part or re.search(r"[a-z][A-Z]", head_part)):
-            if len(rest_part.strip()) > 60:
-                txt = rest_part.strip()
+    # Remove leading short social-question + concatenated tag mashups ONLY if it happens BEFORE any full sentence period
+    m_spam = re.match(r"^[^.!?]{1,180}\?[^.!?\n]{0,160},\s*", txt)
+    if m_spam:
+        rest_after = txt[m_spam.end():].strip()
+        if len(rest_after) > 50:
+            txt = rest_after
 
     txt = re.sub(r"\bstartupindia\b", " ", txt, flags=re.IGNORECASE)
     txt = re.sub(r"\s+", " ", txt).strip(" ,.;:-")
@@ -543,19 +545,25 @@ def _download_image_as_data_uri(url: str) -> str:
     if not u.startswith(("http://", "https://")):
         return ""
     try:
-        req = urllib.request.Request(u, headers=_img_headers_for_url(u))
-        with urllib.request.urlopen(req, timeout=8) as resp:
-            ct = (resp.headers.get("Content-Type") or "").lower()
-            raw = resp.read(5_000_000)
-            if len(raw) < 800:
-                return ""
-            if "png" in ct:
-                mime = "image/png"
-            elif "webp" in ct:
-                mime = "image/webp"
-            else:
-                mime = "image/jpeg"
-            return f"data:{mime};base64,{base64.b64encode(raw).decode('ascii')}"
+        for attempt in range(2):
+            try:
+                req = urllib.request.Request(u, headers=_img_headers_for_url(u))
+                with urllib.request.urlopen(req, timeout=12) as resp:
+                    ct = (resp.headers.get("Content-Type") or "").lower()
+                    raw = resp.read(5_000_000)
+                    if len(raw) < 800:
+                        return ""
+                    if "png" in ct:
+                        mime = "image/png"
+                    elif "webp" in ct:
+                        mime = "image/webp"
+                    else:
+                        mime = "image/jpeg"
+                    return f"data:{mime};base64,{base64.b64encode(raw).decode('ascii')}"
+            except Exception:
+                if attempt == 0:
+                    continue
+                raise
     except Exception:
         return ""
 
@@ -622,8 +630,7 @@ def _distill_punchy_overlays(clean_body: str, sentences: List[str]) -> Tuple[str
         lead,
     )
 
-    # 1. Highlight pill (1 crisp short line, 4-6 words, <= 34 chars)
-    # Prefer daily rate over monthly/annual if both appear ("Rs 2.5 lakh every single day")
+    # 1. Highlight pill (1 crisp short line, 4-6 words, <= 32 chars — exact same font weight/size as headline)
     m_daily = re.search(r"((?:Rs\.?|₹|\$)\s*\d[\d.]*\s*(?:lakh|crore)\s+(?:a|per|every\s+single)\s+day)", clean_body, re.I)
     m_per = m_daily or re.search(r"((?:Rs\.?|₹|\$)\s*\d[\d.]*\s*(?:lakh|crore)\s+(?:a|per|every\s+single)\s+(?:month|year))", clean_body, re.I)
     m_money = re.search(r"((?:Rs\.?|₹|\$)\s*\d[\d.]*\s*(?:crore|lakh|billion|million))", clean_body, re.I)
@@ -633,34 +640,40 @@ def _distill_punchy_overlays(clean_body: str, sentences: List[str]) -> Tuple[str
     if m_per:
         hook_core = re.sub(r"\b(?:a|every\s+single)\b", "Per", m_per.group(1), flags=re.I)
         if re.search(r"comic|standup", clean_body, re.I):
-            highlight = f"{_to_headline_case(hook_core)}: Viral Act"
+            highlight = f"{_to_headline_case(hook_core)}: A Comic"
         else:
             highlight = _to_headline_case(hook_core)
     elif m_money and entity_short:
-        highlight = _to_headline_case(f"{entity_short}'s {m_money.group(1)} Offer")
+        highlight = _to_headline_case(f"{entity_short} Lands {m_money.group(1)}")
     elif m_km and entity_short:
-        highlight = _to_headline_case(f"{entity_short}'s {m_km.group(1)} Range")
+        highlight = _to_headline_case(f"{entity_short}'s {m_km.group(1)} Reach")
     else:
-        # Take clean noun phrase ("Anthropic's Dedicated Applied AI Lab")
-        no_fill = re.sub(r"\b(?:is|are|was|were|has|have|had|setting up|building|a|an|the|in India)\b", " ", lead, flags=re.I)
+        no_fill = re.sub(r"\b(?:is|are|was|were|has|have|had|setting up|building|dedicated|a|an|the|in India)\b", " ", lead, flags=re.I)
         no_fill = re.sub(r"\s+", " ", no_fill).strip(" ,.")
-        highlight = _to_headline_case(_trim_complete_words(no_fill, 33))
-    highlight = _trim_complete_words(highlight, 34) or "Latest Trending Story"
+        highlight = _to_headline_case(_trim_complete_words(no_fill, 30))
+    highlight = _trim_complete_words(highlight, 32) or "Latest Trending Story"
 
-    # 2. Main Bold Headline (2 crisp lines max, <= 58 chars)
+    # 2. Main Bold Headline (2 full-width crisp lines, complete thought, <= 58 chars so zero '...' clamp)
     cand_sents = [s for s in cleaned_sents[:4] if s != metric_sent]
     base_hl = cand_sents[0] if cand_sents else lead
-    condensed = re.sub(r"\b(?:is going viral|has landed a|a Noida-based [^,]+,\s*|at the [^,]+Range in [^o]+on [^.]+\.?)\b", " ", base_hl, flags=re.I)
+    condensed = re.sub(
+        r"\b(?:a Noida-based [^,]+,\s*|at the [^,]+Range in [^o]+on [^.]+\.?|for Indian needs)\b",
+        " ",
+        base_hl,
+        flags=re.I,
+    )
+    if len(condensed) > 58:
+        condensed = re.sub(r"\b(?:is\s+going\s+viral|that\s+is\s+going\s+viral)\b", "", condensed, flags=re.I)
     condensed = re.sub(r"\s+", " ", condensed).strip(" ,.")
-    main_line = _to_headline_case(_trim_complete_words(condensed, 56))
+    main_line = _to_headline_case(_trim_complete_words(condensed, 58))
     if not main_line or len(main_line) < 18:
-        main_line = _to_headline_case(_trim_complete_words(lead, 56))
+        main_line = _to_headline_case(_trim_complete_words(lead, 58))
 
-    # 3. Short 1-line COMPLETE Sub-Quote (<= 60 chars, tight complete statement)
+    # 3. Short 1-line COMPLETE Sub-Quote (<= 62 chars, clean tight statement)
     q_cand = next((s for s in cleaned_sents[:3] if re.search(r"crore|test-fired|setting up|lab in India", s, re.I)), cleaned_sents[0] if cleaned_sents else lead)
     q_clean = re.sub(r"\b(?:from a US quant firm|at the Pokhran Field Firing Range in Rajasthan on [^.]*)\b", "", q_cand, flags=re.I)
     q_clean = re.sub(r"\s+", " ", q_clean).strip(" .,\"")
-    quote_line = f'"{_trim_complete_words(q_clean, 60)}"'
+    quote_line = f'"{_trim_complete_words(q_clean, 62)}"'
     return highlight, main_line, quote_line
 
 
@@ -910,13 +923,34 @@ def analyze_news_creator_source(
     }
 
 
-def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str) -> str:
-    """Builds transparent 1080x1920 HTML editorial overlay PNG ready for FFmpeg composition."""
-    theme = NEWS_CREATOR_THEMES.get(spec.get("theme_id") or "falcon_midnight", NEWS_CREATOR_THEMES["falcon_midnight"])
+def _resolve_watermark_style(theme: Dict[str, str], bg_style: str) -> Tuple[str, str, str]:
+    """Resolves clean broadcast watermark badge (background, border, foreground)."""
+    s = (bg_style or "theme").strip()
+    if s == "magenta":
+        return "#D81B60", "rgba(255,255,255,0.28)", "#ffffff"
+    if s == "dark_glass":
+        return "rgba(10, 14, 24, 0.82)", "rgba(255,255,255,0.26)", "#ffffff"
+    if s == "white_pill":
+        return "rgba(255, 255, 255, 0.94)", "rgba(15,23,42,0.12)", "#0f172a"
+    if s == "transparent":
+        return "transparent", "transparent", "#ffffff"
+    if re.match(r"^#[0-9a-fA-F]{6}$", s):
+        return s, "rgba(255,255,255,0.32)", "#ffffff"
+    accent = theme.get("kicker_shadow") or theme.get("ring_color") or "#D81B60"
+    return "rgba(12, 16, 28, 0.78)", accent, "#ffffff"
 
-    watermark = html.escape((spec.get("watermark_text") or "falconspido.com").strip())
-    show_wm = bool(spec.get("show_watermark", True)) and bool(watermark)
+
+def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str, wm_logo_uri: str = "") -> str:
+    """Builds transparent 1080x1920 HTML editorial overlay PNG ready for FFmpeg composition."""
+    theme = NEWS_CREATOR_THEMES.get(spec.get("theme_id") or "crimson_pulse", NEWS_CREATOR_THEMES["crimson_pulse"])
+
+    watermark = html.escape((spec.get("watermark_text") if spec.get("watermark_text") is not None else "falconspido.com").strip())
+    if not wm_logo_uri and spec.get("watermark_logo_url"):
+        wm_logo_uri = _download_image_as_data_uri(str(spec.get("watermark_logo_url")))
+    show_wm = bool(spec.get("show_watermark", True)) and (bool(watermark) or bool(wm_logo_uri))
     wm_pos = (spec.get("watermark_pos") or "top-right").strip()
+    wm_bg, wm_border, wm_fg = _resolve_watermark_style(theme, spec.get("watermark_bg_style") or "theme")
+    wm_transparent = wm_bg == "transparent"
 
     top_banner = html.escape((spec.get("top_banner_text") or "").strip())
     kicker = html.escape((spec.get("kicker_text") or "BREAKING:").strip())
@@ -926,10 +960,20 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str) -> str:
 
     show_inset = bool(spec.get("show_inset", True)) and bool(inset_data_uri)
 
-    font_anton = (FONTS_DIR / "ArchivoBlack.ttf").as_uri() if (FONTS_DIR / "ArchivoBlack.ttf").exists() else ""
-    font_nunito = (FONTS_DIR / "Nunito.ttf").as_uri() if (FONTS_DIR / "Nunito.ttf").exists() else ""
-
-    wm_pos_css = "top: 44px; left: 48px;" if wm_pos == "top-left" else "top: 44px; right: 48px;"
+    font_black = (
+        (FONTS_DIR / "Poppins-Black.ttf").as_uri()
+        if (FONTS_DIR / "Poppins-Black.ttf").exists()
+        else ((FONTS_DIR / "Poppins-ExtraBold.ttf").as_uri() if (FONTS_DIR / "Poppins-ExtraBold.ttf").exists() else "")
+    )
+    font_extra = (
+        (FONTS_DIR / "Poppins-ExtraBold.ttf").as_uri()
+        if (FONTS_DIR / "Poppins-ExtraBold.ttf").exists()
+        else ((FONTS_DIR / "Poppins-Bold.ttf").as_uri() if (FONTS_DIR / "Poppins-Bold.ttf").exists() else "")
+    )
+    font_italic = (FONTS_DIR / "Poppins-MediumItalic.ttf").as_uri() if (FONTS_DIR / "Poppins-MediumItalic.ttf").exists() else ""
+    kicker_shadow = theme.get("kicker_shadow") or theme["ring_color"]
+    main_len = len((spec.get("main_headline") or "").strip())
+    shared_sz = 46 if main_len > 62 else 52
 
     return f"""<!DOCTYPE html>
 <html>
@@ -937,14 +981,20 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str) -> str:
 <meta charset="utf-8">
 <style>
   @font-face {{
-    font-family: 'StudioHead';
-    src: url('{font_anton}');
+    font-family: 'StudioBlack';
+    src: url('{font_black}');
+    font-weight: 900;
+  }}
+  @font-face {{
+    font-family: 'StudioExtra';
+    src: url('{font_extra}');
     font-weight: 800;
   }}
   @font-face {{
-    font-family: 'StudioBody';
-    src: url('{font_nunito}');
-    font-weight: 400 900;
+    font-family: 'StudioItalic';
+    src: url('{font_italic}');
+    font-weight: 500;
+    font-style: italic;
   }}
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   html, body {{
@@ -952,120 +1002,113 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str) -> str:
     height: 1920px;
     overflow: hidden;
     background: transparent !important;
-    font-family: 'StudioBody', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'StudioExtra', 'Poppins', 'Montserrat', sans-serif;
+    -webkit-font-smoothing: antialiased;
     position: relative;
-  }}
-  .top-scrim {{
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 260px;
-    background: linear-gradient(180deg, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.22) 55%, rgba(0,0,0,0) 100%);
   }}
   .bottom-scrim {{
     position: absolute;
     left: 0; right: 0; bottom: 0;
-    height: 1020px;
+    height: 840px;
+    z-index: 2;
     background: linear-gradient(
       0deg,
-      {theme['scrim_bottom']} 0%,
-      {theme['scrim_bottom']} 36%,
-      rgba(6, 9, 18, 0.82) 62%,
-      rgba(6, 9, 18, 0.0) 100%
+      #000000 0%,
+      #000000 24%,
+      rgba(0, 0, 0, 0.88) 50%,
+      rgba(0, 0, 0, 0.50) 74%,
+      rgba(0, 0, 0, 0.16) 89%,
+      rgba(0, 0, 0, 0.0) 100%
     );
   }}
   .watermark {{
     position: absolute;
-    {"top: 52px; left: 48px;" if wm_pos == "top-left" else "top: 52px; right: 48px;"}
-    z-index: 10;
+    {"top: 76px; left: 60px;" if wm_pos == "top-left" else "top: 76px; right: 60px;"}
+    z-index: 12;
     display: inline-flex;
     align-items: center;
     gap: 12px;
-    padding: 13px 28px;
+    padding: {"4px 10px" if wm_transparent else "11px 26px"};
     border-radius: 999px;
-    background: {theme['watermark_bg']};
-    border: 2.5px solid {theme['watermark_border']};
-    color: {theme['watermark_fg']};
-    font-size: 36px;
-    font-weight: 900;
-    letter-spacing: 0.4px;
-    box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+    background: {wm_bg};
+    border: {"none" if wm_transparent else f"2px solid {wm_border}"};
+    color: {wm_fg};
+    font-family: 'StudioExtra', 'Poppins', sans-serif;
+    font-size: 38px;
+    font-weight: 800;
+    letter-spacing: -0.2px;
+    box-shadow: {"none" if wm_transparent else "0 10px 26px rgba(0,0,0,0.48)"};
+    text-shadow: {"0 2px 10px rgba(0,0,0,0.75)" if wm_transparent else "none"};
   }}
-  .wm-dot {{
-    width: 14px; height: 14px; border-radius: 50%;
-    background: {theme['ring_color']};
-    box-shadow: 0 0 14px {theme['ring_color']};
+  .wm-logo {{
+    height: 44px;
+    width: auto;
+    max-width: 140px;
+    object-fit: contain;
+    border-radius: 6px;
+    display: block;
   }}
   .top-banner {{
     position: absolute;
-    top: 146px;
-    left: 48px;
-    right: 48px;
-    z-index: 9;
+    top: 162px;
+    left: 60px;
+    right: 60px;
+    z-index: 12;
     display: flex;
     justify-content: center;
   }}
   .top-banner-pill {{
     background: {theme['top_banner_bg']};
     color: {theme['top_banner_fg']};
-    padding: 13px 28px;
-    border-radius: 18px;
-    font-size: 32px;
-    font-weight: 900;
+    padding: 10px 22px;
+    border-radius: 10px;
+    font-size: 30px;
+    font-weight: 800;
     text-align: center;
     line-height: 1.25;
-    box-shadow: 0 14px 34px rgba(0,0,0,0.45);
-    border: 1.5px solid rgba(255,255,255,0.22);
-  }}
-  .lower-zone {{
-    position: absolute;
-    left: 56px;
-    right: 56px;
-    bottom: 220px;
-    z-index: 10;
-  }}
-  .inset-row {{
-    position: relative;
-    height: 315px;
-    margin-bottom: 16px;
-  }}
-  .kicker-wrap {{
-    position: absolute;
-    left: 0;
-    bottom: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
   }}
   .kicker-pill {{
+    position: absolute;
+    left: 60px;
+    top: 1218px;
+    z-index: 12;
     display: inline-block;
+    width: fit-content;
     background: {theme['kicker_bg']};
     color: {theme['kicker_fg']};
-    padding: 11px 26px;
-    border-radius: 14px;
-    font-family: 'StudioHead', 'Segoe UI', sans-serif;
-    font-size: 42px;
+    padding: 6px 18px;
+    border-radius: 6px;
+    font-family: 'StudioBlack', 'Poppins', 'Montserrat', sans-serif;
+    font-size: 54px;
     font-weight: 900;
-    letter-spacing: 0.6px;
+    line-height: 1.04;
+    letter-spacing: 0.5px;
     text-transform: uppercase;
-    box-shadow: -7px 9px 0px {theme['ring_color']}, 0 12px 28px rgba(0,0,0,0.55);
+    box-shadow: -10px 10px 0px {kicker_shadow}, 0 6px 18px rgba(0,0,0,0.4);
   }}
   .arrow-svg {{
     position: absolute;
-    left: 270px;
-    bottom: 40px;
-    width: 280px;
-    height: 165px;
+    left: 416px;
+    top: 1126px;
+    width: 214px;
+    height: 130px;
+    z-index: 12;
     overflow: visible;
-    filter: drop-shadow(0 6px 14px rgba(0,0,0,0.65));
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.72));
   }}
   .inset-circle {{
     position: absolute;
-    right: 4px;
-    bottom: 14px;
-    width: 315px;
-    height: 315px;
+    right: 82px;
+    top: 860px;
+    width: 356px;
+    height: 356px;
+    z-index: 11;
     border-radius: 50%;
-    border: 9px solid {theme['ring_color']};
+    border: 6px solid #FFFFFF;
     overflow: hidden;
     background: #0f172a;
-    box-shadow: 0 22px 50px rgba(0,0,0,0.75), 0 0 36px rgba(255,255,255,0.16);
+    box-shadow: 0 14px 32px rgba(0,0,0,0.58);
   }}
   .inset-circle img {{
     width: 100%;
@@ -1073,69 +1116,76 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str) -> str:
     object-fit: cover;
     display: block;
   }}
-  .highlight-wrap {{
-    margin-bottom: 12px;
-  }}
   .highlight-pill {{
+    position: absolute;
+    left: 60px;
+    top: 1318px;
+    z-index: 12;
     display: inline-block;
+    width: fit-content;
+    max-width: 960px;
     background: {theme['pill_bg']};
     color: {theme['pill_fg']};
-    padding: 9px 22px;
-    border-radius: 13px;
-    font-size: 35px;
-    font-weight: 900;
-    line-height: 1.22;
-    max-width: 100%;
-    box-shadow: 0 12px 30px rgba(0,0,0,0.48);
+    padding: 8px 18px;
+    border-radius: 7px;
+    font-family: 'StudioExtra', 'Poppins', sans-serif;
+    font-size: {shared_sz}px;
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -0.3px;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.4);
   }}
   .main-headline {{
+    position: absolute;
+    left: 60px;
+    top: 1410px;
+    width: 960px;
+    max-width: 960px;
+    z-index: 12;
     color: {theme['headline_fg']};
-    font-size: 45px;
-    font-weight: 900;
-    line-height: 1.18;
-    letter-spacing: -0.4px;
-    margin-bottom: 12px;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    text-shadow: 0 4px 18px rgba(0,0,0,0.78);
+    font-family: 'StudioExtra', 'Poppins', sans-serif;
+    font-size: {shared_sz}px;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.3px;
+    text-wrap: balance;
+    text-shadow: 0 3px 12px rgba(0, 0, 0, 0.88);
   }}
   .sub-quote {{
+    position: absolute;
+    left: 60px;
+    top: 1558px;
+    width: 960px;
+    z-index: 12;
     color: {theme['quote_fg']};
-    font-size: 25px;
+    font-family: 'StudioItalic', 'Poppins', sans-serif;
+    font-size: 30px;
     font-style: italic;
-    font-weight: 600;
-    line-height: 1.32;
+    font-weight: 500;
+    line-height: 1.25;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    text-shadow: 0 2px 10px rgba(0,0,0,0.72);
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
   }}
 </style>
 </head>
 <body>
-  <div class="top-scrim"></div>
   <div class="bottom-scrim"></div>
-
-  {f'<div class="watermark"><span class="wm-dot"></span><span>{watermark}</span></div>' if show_wm else ''}
+  {f'<div class="watermark">{f"<img class=wm-logo src={chr(34)}{wm_logo_uri}{chr(34)} />" if wm_logo_uri else ""}{f"<span>{watermark}</span>" if watermark else ""}</div>' if show_wm else ''}
   {f'<div class="top-banner"><div class="top-banner-pill">{top_banner}</div></div>' if top_banner else ''}
 
-  <div class="lower-zone">
-    <div class="inset-row" style="height:{'315px' if show_inset else '88px'};">
-      {f'<div class="kicker-wrap"><div class="kicker-pill">{kicker}</div></div>' if kicker else ''}
-      {f'''
-      <svg class="arrow-svg" viewBox="0 0 280 170" fill="none">
-        <path d="M 10 138 Q 95 22 248 48" stroke="{theme['arrow_color']}" stroke-width="8" stroke-linecap="round"/>
-        <path d="M 222 26 L 254 48 L 228 74" stroke="{theme['arrow_color']}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      <div class="inset-circle"><img src="{inset_data_uri}" /></div>
-      ''' if show_inset else ''}
-    </div>
-    {f'<div class="highlight-wrap"><div class="highlight-pill">{highlight_txt}</div></div>' if highlight_txt else ''}
-    {f'<div class="main-headline">{main_txt}</div>' if main_txt else ''}
-    {f'<div class="sub-quote">{quote_txt}</div>' if quote_txt else ''}
-  </div>
+  {f'<div class="kicker-pill">{kicker}</div>' if kicker else ''}
+  {f'''
+  <svg class="arrow-svg" viewBox="0 0 214 130" fill="none">
+    <path d="M 8 118 Q 52 24 198 40" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+    <path d="M 172 20 L 204 40 L 178 66" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <div class="inset-circle"><img src="{inset_data_uri}" /></div>
+  ''' if show_inset else ''}
+  {f'<div class="highlight-pill">{highlight_txt}</div>' if highlight_txt else ''}
+  {f'<div class="main-headline">{main_txt}</div>' if main_txt else ''}
+  {f'<div class="sub-quote">{quote_txt}</div>' if quote_txt else ''}
 </body>
 </html>"""
 
@@ -1177,7 +1227,12 @@ async def render_news_creator_reel(spec: Dict[str, Any], progress_callback=None)
     final_mp4 = OUTPUT_DIR / f"{stem}_hd_reel.mp4"
     caption_txt = OUTPUT_DIR / f"{stem}_caption.txt"
 
-    overlay_html = _build_overlay_html(spec, inset_uri)
+    wm_logo_uri = ""
+    raw_wm_logo = (spec.get("watermark_logo_url") or "").strip()
+    if raw_wm_logo:
+        wm_logo_uri = _download_image_as_data_uri(raw_wm_logo)
+
+    overlay_html = _build_overlay_html(spec, inset_uri, wm_logo_uri=wm_logo_uri)
     upd(40, "Rendering 1080x1920 HD graphic overlay layer...")
 
     async with async_playwright() as p:
@@ -1192,9 +1247,18 @@ async def render_news_creator_reel(spec: Dict[str, Any], progress_callback=None)
 
     upd(62, "Encoding 1080x1920 High-Quality MP4 with FFmpeg...")
 
+    # Fast feathered blur mask on lower 840px so background dissolves softly upward
+    from PIL import Image as _PilImg
+    import numpy as _np
+    blur_mask = TEMP_DIR / "bottom_blur_mask_840.png"
+    if not blur_mask.exists():
+        ramp = _np.clip((_np.arange(840, dtype=_np.float32)[:, None]) / 400.0, 0.0, 1.0)
+        mask_arr = (ramp * 255.0).astype(_np.uint8)
+        mask_arr = _np.repeat(mask_arr, 1080, axis=1)
+        _PilImg.fromarray(mask_arr).save(blur_mask)
+
     fit_mode = (spec.get("fit_mode") or "cover").strip().lower()
     if fit_mode == "blur_fit":
-        # Blurred atmospheric background + centered full source video
         vf_chain = (
             "[0:v]split=2[bg][fg];"
             "[bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=24:4[bgblur];"
@@ -1202,21 +1266,32 @@ async def render_news_creator_reel(spec: Dict[str, Any], progress_callback=None)
             "[bgblur][fgfit]overlay=(W-w)/2:80[base];"
             "[base][1:v]overlay=0:0:shortest=1[outv]"
         )
+        cmd = [
+            FFMPEG_PATH, "-y",
+            "-i", str(vpath),
+            "-loop", "1", "-i", str(overlay_png),
+            "-filter_complex", vf_chain,
+            "-map", "[outv]",
+        ]
     else:
         vf_chain = (
             "[0:v]scale=1080:1920:flags=lanczos:force_original_aspect_ratio=increase,"
             "crop=1080:1920:(iw-1080)/2:min(ih-1920\\,max(0\\,(ih-1920)/4)),"
-            "setsar=1[base];"
-            "[base][1:v]overlay=0:0:shortest=1[outv]"
+            "setsar=1,split=2[base][braw];"
+            "[braw]crop=1080:840:0:1080,scale=360:280:flags=bilinear,boxblur=4:1,scale=1080:840:flags=bilinear,format=yuva420p[bblur];"
+            "[2:v]format=gray[amask];"
+            "[bblur][amask]alphamerge[bsoft];"
+            "[base][bsoft]overlay=0:1080[softbg];"
+            "[softbg][1:v]overlay=0:0:shortest=1[outv]"
         )
-
-    cmd = [
-        FFMPEG_PATH, "-y",
-        "-i", str(vpath),
-        "-loop", "1", "-i", str(overlay_png),
-        "-filter_complex", vf_chain,
-        "-map", "[outv]",
-    ]
+        cmd = [
+            FFMPEG_PATH, "-y",
+            "-i", str(vpath),
+            "-loop", "1", "-i", str(overlay_png),
+            "-loop", "1", "-i", str(blur_mask),
+            "-filter_complex", vf_chain,
+            "-map", "[outv]",
+        ]
     if video_info.get("has_audio"):
         if video_info.get("audio_codec") in ("aac", "mp3"):
             cmd.extend(["-map", "0:a:0", "-c:a", "copy"])

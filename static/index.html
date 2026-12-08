@@ -1023,17 +1023,16 @@
       <div class="panel news-preview-col">
         <div class="panel-header">
           <span class="panel-title">📱 2. Live 9:16 Visual Preview</span>
-          <span id="news-active-theme-badge" class="pro-active-badge">Falcon Midnight</span>
+          <span id="news-active-theme-badge" class="pro-active-badge">Crimson Breaking</span>
         </div>
 
         <div class="news-phone-frame">
-          <div id="news-live-stage" class="news-live-stage theme-falcon_midnight">
+          <div id="news-live-stage" class="news-live-stage theme-crimson_pulse">
             <video id="news-source-player" class="news-source-video" muted loop playsinline controls></video>
-            <div class="news-scrim-top"></div>
             <div class="news-scrim-bottom"></div>
 
             <div id="news-pv-watermark" class="news-pv-watermark">
-              <span class="news-pv-dot"></span>
+              <img id="news-pv-wm-logo" class="news-pv-wm-logo" alt="Brand Logo" style="display:none;" />
               <span id="news-pv-watermark-text">falconspido.com</span>
             </div>
 
@@ -1042,9 +1041,9 @@
             <div class="news-pv-lower">
               <div class="news-pv-inset-row">
                 <span id="news-pv-kicker" class="news-pv-kicker">TRENDING:</span>
-                <svg id="news-pv-arrow" class="news-pv-arrow" viewBox="0 0 280 170" fill="none">
-                  <path d="M 10 138 Q 95 22 248 48" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
-                  <path d="M 222 26 L 254 48 L 228 74" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+                <svg id="news-pv-arrow" class="news-pv-arrow" viewBox="0 0 214 130" fill="none">
+                  <path d="M 8 118 Q 52 24 198 40" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+                  <path d="M 172 20 L 204 40 L 178 66" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
                 <div id="news-pv-inset-wrap" class="news-pv-inset-wrap">
                   <img id="news-pv-inset-img" alt="Circular Inset" />
@@ -1071,13 +1070,37 @@
               <input type="text" id="news-watermark-input" class="input-styled" value="falconspido.com" placeholder="falconspido.com">
             </div>
             <div>
-              <label class="control-label">📍 Watermark Corner</label>
+              <label class="control-label">📍 Corner &amp; Visibility</label>
               <div style="display:flex; gap:6px; align-items:center;">
                 <input type="checkbox" id="news-show-wm-check" checked>
                 <select id="news-wm-pos-select" class="select-styled">
                   <option value="top-right" selected>Top Right</option>
                   <option value="top-left">Top Left</option>
                 </select>
+              </div>
+            </div>
+          </div>
+          <div class="studio-grid-2" style="margin-top:8px;">
+            <div>
+              <label class="control-label">🎨 Logo / Watermark BG</label>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <select id="news-wm-bg-select" class="select-styled" style="flex:1;">
+                  <option value="theme" selected>Theme Pill BG</option>
+                  <option value="magenta">Magenta (#D81B60)</option>
+                  <option value="dark_glass">Dark Glass</option>
+                  <option value="white_pill">White Pill</option>
+                  <option value="transparent">No BG (Text Only)</option>
+                  <option value="custom">Custom Color...</option>
+                </select>
+                <input type="color" id="news-wm-bg-color" value="#1e293b" title="Pick custom watermark background color" style="width:34px; height:32px; border:none; border-radius:6px; background:transparent; cursor:pointer; display:none;">
+              </div>
+            </div>
+            <div>
+              <label class="control-label">🖼️ Brand Logo (Click / Drag &amp; Drop)</label>
+              <div id="news-wm-logo-dropzone" class="news-logo-dropzone" title="Click to browse or drag & drop PNG/SVG/JPG logo">
+                <span id="news-wm-logo-label">Upload or Drop Logo</span>
+                <button type="button" id="news-btn-clear-logo" style="display:none; background:none; border:none; color:#f87171; font-weight:700; cursor:pointer; font-size:12px;">✕</button>
+                <input type="file" id="news-wm-logo-file" accept="image/*" style="display:none;">
               </div>
             </div>
           </div>
