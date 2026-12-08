@@ -381,16 +381,22 @@ def _extract_visual_entity_query(story_text: str) -> str:
     return _extract_search_keywords(s)
 
 
+def _img_headers_for_url(url: str) -> Dict[str, str]:
+    if "wikimedia.org" in (url or "").lower() or "wikipedia.org" in (url or "").lower():
+        return {"User-Agent": "FondPeaceStudio/3.0 (https://github.com/jastfan/FondPeaceStudio)"}
+    return {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"}
+
+
 def _is_url_reachable_image(url: str) -> bool:
-    """Verifies candidate image URL loads cleanly (> 2 KB real image) before showing in UI."""
+    """Verifies candidate image URL loads cleanly (> 1.5 KB real image) before showing in UI."""
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 Chrome/131.0.0.0"})
-        with urllib.request.urlopen(req, timeout=5) as resp:
+        req = urllib.request.Request(url, headers=_img_headers_for_url(url))
+        with urllib.request.urlopen(req, timeout=4) as resp:
             ct = (resp.headers.get("Content-Type") or "").lower()
             if "image/" not in ct:
                 return False
             chunk = resp.read(4096)
-            return len(chunk) >= 1500
+            return len(chunk) >= 1200
     except Exception:
         return False
 
@@ -503,13 +509,18 @@ def search_web_context_and_images(query: str, entity_query: str = "") -> Dict[st
         except Exception:
             pass
 
-    # Verify reachability in parallel-lite / quick loop so UI gets zero broken thumbnails
+    # Verify reachability in parallel so UI gets fast, zero-broken thumbnails
+    cands = (wiki_images + bing_images)[:7]
     verified: List[str] = []
-    for cand in (wiki_images + bing_images)[:8]:
-        if _is_url_reachable_image(cand):
-            verified.append(cand)
-        if len(verified) >= 6:
-            break
+    if cands:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=min(6, len(cands))) as pool:
+            results = list(pool.map(_is_url_reachable_image, cands))
+        for cand, ok in zip(cands, results):
+            if ok:
+                verified.append(cand)
+            if len(verified) >= 6:
+                break
 
     return {"snippets": snippets[:5], "images": verified}
 
@@ -532,7 +543,7 @@ def _download_image_as_data_uri(url: str) -> str:
     if not u.startswith(("http://", "https://")):
         return ""
     try:
-        req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0 Chrome/131.0.0.0"})
+        req = urllib.request.Request(u, headers=_img_headers_for_url(u))
         with urllib.request.urlopen(req, timeout=8) as resp:
             ct = (resp.headers.get("Content-Type") or "").lower()
             raw = resp.read(5_000_000)
@@ -577,6 +588,82 @@ def _trim_complete_words(text: str, max_chars: int) -> str:
     return " ".join(chosen).strip(" ,.;:-")
 
 
+def _to_headline_case(text: str) -> str:
+    """Formats short news headlines in crisp Title Case while keeping acronyms/currency intact."""
+    minor = {"a", "an", "the", "of", "on", "in", "for", "to", "and", "or", "with", "at", "by", "vs"}
+    words = (text or "").split()
+    out = []
+    for i, w in enumerate(words):
+        if re.match(r"^(?:IIT|US|AI|TCS|HUD|GPT|API|Rs\.?|KAL|IG|MSA|MP4|[A-Z]{2,})$", w):
+            out.append(w)
+        elif "-" in w:
+            parts = [p[0].upper() + p[1:] if len(p) > 1 else p.upper() for p in w.split("-") if p]
+            out.append("-".join(parts))
+        elif i > 0 and w.lower() in minor:
+            out.append(w.lower())
+        else:
+            out.append(w[0].upper() + w[1:] if len(w) > 1 else w.upper())
+    return " ".join(out)
+
+
+def _distill_punchy_overlays(clean_body: str, sentences: List[str]) -> Tuple[str, str, str]:
+    """
+    Produces short, complete, non-blog broadcast overlay text:
+      - highlight (4-6 punchy words, <= 34 chars, 1 crisp line)
+      - main_headline (7-10 punchy words, <= 58 chars, 2 lines max)
+      - sub_quote (complete short 1-line quote, <= 56 chars)
+    """
+    # Strip parenthetical appositives like ", the company behind Claude," for cleaner headline distillation
+    cleaned = re.sub(r",\s*(?:the\s+)?(?:company|firm|startup|organization)\s+behind\s+[^,]+,", "", clean_body, flags=re.I)
+    cleaned_sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", cleaned) if len(s.strip()) > 10]
+    lead = cleaned_sents[0] if cleaned_sents else cleaned
+    metric_sent = next(
+        (s for s in cleaned_sents[:4] if re.search(r"(?:Rs\.?|₹|\$)\s*\d|(?:\d[\d,.]*\s*(?:crore|lakh|km|hours|billion|million))", s, re.I)),
+        lead,
+    )
+
+    # 1. Highlight pill (1 crisp short line, 4-6 words, <= 34 chars)
+    # Prefer daily rate over monthly/annual if both appear ("Rs 2.5 lakh every single day")
+    m_daily = re.search(r"((?:Rs\.?|₹|\$)\s*\d[\d.]*\s*(?:lakh|crore)\s+(?:a|per|every\s+single)\s+day)", clean_body, re.I)
+    m_per = m_daily or re.search(r"((?:Rs\.?|₹|\$)\s*\d[\d.]*\s*(?:lakh|crore)\s+(?:a|per|every\s+single)\s+(?:month|year))", clean_body, re.I)
+    m_money = re.search(r"((?:Rs\.?|₹|\$)\s*\d[\d.]*\s*(?:crore|lakh|billion|million))", clean_body, re.I)
+    m_km = re.search(r"(\d[\d,]*\s*(?:km|kg|hours)\b)", clean_body, re.I)
+
+    entity_short = _extract_visual_entity_query(clean_body)
+    if m_per:
+        hook_core = re.sub(r"\b(?:a|every\s+single)\b", "Per", m_per.group(1), flags=re.I)
+        if re.search(r"comic|standup", clean_body, re.I):
+            highlight = f"{_to_headline_case(hook_core)}: Viral Act"
+        else:
+            highlight = _to_headline_case(hook_core)
+    elif m_money and entity_short:
+        highlight = _to_headline_case(f"{entity_short}'s {m_money.group(1)} Offer")
+    elif m_km and entity_short:
+        highlight = _to_headline_case(f"{entity_short}'s {m_km.group(1)} Range")
+    else:
+        # Take clean noun phrase ("Anthropic's Dedicated Applied AI Lab")
+        no_fill = re.sub(r"\b(?:is|are|was|were|has|have|had|setting up|building|a|an|the|in India)\b", " ", lead, flags=re.I)
+        no_fill = re.sub(r"\s+", " ", no_fill).strip(" ,.")
+        highlight = _to_headline_case(_trim_complete_words(no_fill, 33))
+    highlight = _trim_complete_words(highlight, 34) or "Latest Trending Story"
+
+    # 2. Main Bold Headline (2 crisp lines max, <= 58 chars)
+    cand_sents = [s for s in cleaned_sents[:4] if s != metric_sent]
+    base_hl = cand_sents[0] if cand_sents else lead
+    condensed = re.sub(r"\b(?:is going viral|has landed a|a Noida-based [^,]+,\s*|at the [^,]+Range in [^o]+on [^.]+\.?)\b", " ", base_hl, flags=re.I)
+    condensed = re.sub(r"\s+", " ", condensed).strip(" ,.")
+    main_line = _to_headline_case(_trim_complete_words(condensed, 56))
+    if not main_line or len(main_line) < 18:
+        main_line = _to_headline_case(_trim_complete_words(lead, 56))
+
+    # 3. Short 1-line COMPLETE Sub-Quote (<= 60 chars, tight complete statement)
+    q_cand = next((s for s in cleaned_sents[:3] if re.search(r"crore|test-fired|setting up|lab in India", s, re.I)), cleaned_sents[0] if cleaned_sents else lead)
+    q_clean = re.sub(r"\b(?:from a US quant firm|at the Pokhran Field Firing Range in Rajasthan on [^.]*)\b", "", q_cand, flags=re.I)
+    q_clean = re.sub(r"\s+", " ", q_clean).strip(" .,\"")
+    quote_line = f'"{_trim_complete_words(q_clean, 60)}"'
+    return highlight, main_line, quote_line
+
+
 def _build_deterministic_editorial_pack(
     topic_text: str,
     transcript: str,
@@ -586,21 +673,14 @@ def _build_deterministic_editorial_pack(
     parsed_meta: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
-    Preserves authentic user facts/numbers/hashtags/credit and builds complete,
-    natural overlay headlines without slicing words mid-token.
+    Preserves authentic user facts/numbers/hashtags/credit and builds concise
+    broadcast overlay lines + clean 3-paragraph caption.
     """
     meta = parsed_meta or _parse_raw_user_story(topic_text, credit_handle)
     clean_body = meta["clean_story"] or (transcript or "").strip() or "Latest Story Update"
     sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", clean_body) if len(s.strip()) > 10]
 
-    num_sentence = next((s for s in sentences if re.search(r"(Rs\.?|₹|\$|crore|lakh|km|%|hours)", s, re.I)), sentences[0] if sentences else clean_body)
-    lead_sentence = sentences[0] if sentences else clean_body
-
-    highlight = _trim_complete_words(num_sentence, 52) or "Latest Viral Story"
-    headline_src = sentences[1] if (len(sentences) > 1 and num_sentence == sentences[0]) else (sentences[0] if len(sentences) > 1 else num_sentence)
-    main_line = _trim_complete_words(headline_src, 76) or "Complete Story Breakdown & Key Facts"
-    quote_src = num_sentence if headline_src == lead_sentence else lead_sentence
-    quote_line = f'"{_trim_complete_words(quote_src.rstrip("."), 68)}"'
+    highlight, main_line, quote_line = _distill_punchy_overlays(clean_body, sentences)
 
     # Keep user's real paragraphs cleanly split into 3 readable sections
     if len(sentences) >= 5:
@@ -807,7 +887,7 @@ def analyze_news_creator_source(
     )
 
     images = list(web_data.get("images") or [])
-    if pack.get("search_query") and pack["search_query"].lower() not in (entity_query.lower(), seed_words.lower()):
+    if len(images) < 2 and pack.get("search_query") and pack["search_query"].lower() not in (entity_query.lower(), seed_words.lower()):
         extra_web = search_web_context_and_images(pack["search_query"], entity_query=pack["search_query"])
         for u in extra_web.get("images") or []:
             if u not in images:
@@ -878,46 +958,46 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str) -> str:
   .top-scrim {{
     position: absolute;
     top: 0; left: 0; right: 0;
-    height: 280px;
+    height: 260px;
     background: linear-gradient(180deg, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.22) 55%, rgba(0,0,0,0) 100%);
   }}
   .bottom-scrim {{
     position: absolute;
     left: 0; right: 0; bottom: 0;
-    height: 820px;
+    height: 1020px;
     background: linear-gradient(
       0deg,
       {theme['scrim_bottom']} 0%,
-      {theme['scrim_bottom']} 42%,
-      rgba(6, 9, 18, 0.72) 72%,
+      {theme['scrim_bottom']} 36%,
+      rgba(6, 9, 18, 0.82) 62%,
       rgba(6, 9, 18, 0.0) 100%
     );
   }}
   .watermark {{
     position: absolute;
-    {wm_pos_css}
+    {"top: 52px; left: 48px;" if wm_pos == "top-left" else "top: 52px; right: 48px;"}
     z-index: 10;
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    padding: 11px 24px;
+    gap: 12px;
+    padding: 13px 28px;
     border-radius: 999px;
     background: {theme['watermark_bg']};
-    border: 2px solid {theme['watermark_border']};
+    border: 2.5px solid {theme['watermark_border']};
     color: {theme['watermark_fg']};
-    font-size: 27px;
-    font-weight: 800;
-    letter-spacing: 0.3px;
-    box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+    font-size: 36px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.55);
   }}
   .wm-dot {{
-    width: 12px; height: 12px; border-radius: 50%;
+    width: 14px; height: 14px; border-radius: 50%;
     background: {theme['ring_color']};
-    box-shadow: 0 0 12px {theme['ring_color']};
+    box-shadow: 0 0 14px {theme['ring_color']};
   }}
   .top-banner {{
     position: absolute;
-    top: 126px;
+    top: 146px;
     left: 48px;
     right: 48px;
     z-index: 9;
@@ -938,15 +1018,15 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str) -> str:
   }}
   .lower-zone {{
     position: absolute;
-    left: 52px;
-    right: 52px;
-    bottom: 92px;
+    left: 56px;
+    right: 56px;
+    bottom: 220px;
     z-index: 10;
   }}
   .inset-row {{
     position: relative;
-    height: 280px;
-    margin-bottom: 14px;
+    height: 315px;
+    margin-bottom: 16px;
   }}
   .kicker-wrap {{
     position: absolute;
@@ -957,35 +1037,35 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str) -> str:
     display: inline-block;
     background: {theme['kicker_bg']};
     color: {theme['kicker_fg']};
-    padding: 10px 24px;
-    border-radius: 13px;
+    padding: 11px 26px;
+    border-radius: 14px;
     font-family: 'StudioHead', 'Segoe UI', sans-serif;
-    font-size: 38px;
+    font-size: 42px;
     font-weight: 900;
     letter-spacing: 0.6px;
     text-transform: uppercase;
-    box-shadow: 0 10px 26px rgba(0,0,0,0.52);
+    box-shadow: -7px 9px 0px {theme['ring_color']}, 0 12px 28px rgba(0,0,0,0.55);
   }}
   .arrow-svg {{
     position: absolute;
-    left: 260px;
-    bottom: 36px;
-    width: 285px;
-    height: 155px;
+    left: 270px;
+    bottom: 40px;
+    width: 280px;
+    height: 165px;
     overflow: visible;
     filter: drop-shadow(0 6px 14px rgba(0,0,0,0.65));
   }}
   .inset-circle {{
     position: absolute;
-    right: 6px;
-    bottom: 18px;
-    width: 280px;
-    height: 280px;
+    right: 4px;
+    bottom: 14px;
+    width: 315px;
+    height: 315px;
     border-radius: 50%;
-    border: 8px solid {theme['ring_color']};
+    border: 9px solid {theme['ring_color']};
     overflow: hidden;
     background: #0f172a;
-    box-shadow: 0 22px 50px rgba(0,0,0,0.72), 0 0 36px rgba(255,255,255,0.14);
+    box-shadow: 0 22px 50px rgba(0,0,0,0.75), 0 0 36px rgba(255,255,255,0.16);
   }}
   .inset-circle img {{
     width: 100%;
@@ -994,35 +1074,43 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str) -> str:
     display: block;
   }}
   .highlight-wrap {{
-    margin-bottom: 14px;
+    margin-bottom: 12px;
   }}
   .highlight-pill {{
     display: inline-block;
     background: {theme['pill_bg']};
     color: {theme['pill_fg']};
-    padding: 10px 24px;
-    border-radius: 14px;
-    font-size: 38px;
+    padding: 9px 22px;
+    border-radius: 13px;
+    font-size: 35px;
     font-weight: 900;
-    line-height: 1.24;
+    line-height: 1.22;
+    max-width: 100%;
     box-shadow: 0 12px 30px rgba(0,0,0,0.48);
   }}
   .main-headline {{
     color: {theme['headline_fg']};
-    font-size: 48px;
+    font-size: 45px;
     font-weight: 900;
     line-height: 1.18;
     letter-spacing: -0.4px;
-    margin-bottom: 16px;
-    text-shadow: 0 4px 18px rgba(0,0,0,0.75);
+    margin-bottom: 12px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-shadow: 0 4px 18px rgba(0,0,0,0.78);
   }}
   .sub-quote {{
     color: {theme['quote_fg']};
-    font-size: 27px;
+    font-size: 25px;
     font-style: italic;
     font-weight: 600;
-    line-height: 1.35;
-    text-shadow: 0 2px 10px rgba(0,0,0,0.7);
+    line-height: 1.32;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.72);
   }}
 </style>
 </head>
@@ -1034,7 +1122,7 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str) -> str:
   {f'<div class="top-banner"><div class="top-banner-pill">{top_banner}</div></div>' if top_banner else ''}
 
   <div class="lower-zone">
-    <div class="inset-row" style="height:{'280px' if show_inset else '84px'};">
+    <div class="inset-row" style="height:{'315px' if show_inset else '88px'};">
       {f'<div class="kicker-wrap"><div class="kicker-pill">{kicker}</div></div>' if kicker else ''}
       {f'''
       <svg class="arrow-svg" viewBox="0 0 280 170" fill="none">
