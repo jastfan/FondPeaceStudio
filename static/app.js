@@ -11,6 +11,8 @@ let scriptUserDirty = false;
 let captionUserDirty = false;
 let progressPollInterval = null;
 let batchPollInterval = null;
+let activeRenderOwnerTab = 'classic';
+let newsPollInterval = null;
 let prefsInitialized = false;
 const STUDIO_PREFS_KEY = 'falconspido_studio_prefs_v1';
 const DEFAULT_BRAND_CONFIG = {
@@ -615,25 +617,31 @@ function safePlayVideo(videoEl) {
   } catch (e) { }
 }
 
-function showOutputVideo(videoUrl, filename) {
-  if (finalVideoPlayer) {
-    finalVideoPlayer.src = videoUrl;
-    safePlayVideo(finalVideoPlayer);
+function showOutputVideo(videoUrl, filename, ownerTab = activeRenderOwnerTab) {
+  const targetTab = (ownerTab === 'pro-studio') ? 'pro-studio' : 'classic';
+  if (targetTab === 'classic') {
+    if (finalVideoPlayer) {
+      finalVideoPlayer.src = videoUrl;
+      safePlayVideo(finalVideoPlayer);
+    }
+    if (btnDownloadVideo) {
+      btnDownloadVideo.href = videoUrl;
+      btnDownloadVideo.setAttribute('download', filename);
+    }
+    if (videoOutputBox) {
+      videoOutputBox.style.display = "flex";
+    }
+    if (centerVideoPlayer && btnToggleCenterVideo) {
+      centerVideoPlayer.src = videoUrl;
+      centerVideoPlayer.style.display = 'block';
+      safePlayVideo(centerVideoPlayer);
+      btnToggleCenterVideo.style.display = 'inline-block';
+      btnToggleCenterVideo.innerText = '📱 Edit Template';
+    }
+    return;
   }
-  if (btnDownloadVideo) {
-    btnDownloadVideo.href = videoUrl;
-    btnDownloadVideo.setAttribute('download', filename);
-  }
-  if (videoOutputBox) {
-    videoOutputBox.style.display = "flex";
-  }
-  if (centerVideoPlayer && btnToggleCenterVideo) {
-    centerVideoPlayer.src = videoUrl;
-    centerVideoPlayer.style.display = 'block';
-    safePlayVideo(centerVideoPlayer);
-    btnToggleCenterVideo.style.display = 'inline-block';
-    btnToggleCenterVideo.innerText = '📱 Edit Template';
-  }
+
+  // Strictly isolated Pro 3D & Formats preview
   const proVidBox = document.getElementById('pro-video-output-box');
   const proVidPlayer = document.getElementById('pro-video-player');
   const proBtnDl = document.getElementById('pro-btn-download-video');
@@ -1479,7 +1487,7 @@ function setupEventListeners() {
     captionUserDirty = true;
   });
 
-  btnRender.addEventListener('click', startReelRender);
+  btnRender.addEventListener('click', () => startReelRender('classic'));
 }
 
 // 2. Draggable Branding Engine (Touch & Mouse with dynamic aspect-ratio scaling)
@@ -1927,20 +1935,36 @@ async function selectRepo(repo) {
   await fetchScriptForCurrentTarget({ forceOverwrite: true });
 }
 
-// 5. Start Reel Render with Live Progress Polling
-async function startReelRender() {
+// 5. Start Reel Render with Live Progress Polling (Per-Tab Isolated)
+async function startReelRender(ownerTab = 'classic') {
   if (!currentRepo) {
     alert("Please select a trending repository or import a URL first.");
     return;
   }
 
-  btnRender.disabled = true;
-  btnRender.innerText = "⏳ Rendering Reel in Progress...";
-  progressCard.style.display = "block";
-  videoOutputBox.style.display = "none";
-  progressBarFill.style.width = "5%";
-  progressPctText.innerText = "5%";
-  progressStepText.innerText = "Initiating Production Pipeline...";
+  activeRenderOwnerTab = (ownerTab === 'pro-studio') ? 'pro-studio' : 'classic';
+  const isProOwner = activeRenderOwnerTab === 'pro-studio';
+
+  if (isProOwner) {
+    const pCard = document.getElementById('pro-progress-card');
+    const pOut = document.getElementById('pro-video-output-box');
+    const pFill = document.getElementById('pro-progress-bar-fill');
+    const pPct = document.getElementById('pro-progress-pct');
+    const pStep = document.getElementById('pro-progress-step');
+    if (pCard) pCard.style.display = 'block';
+    if (pOut) pOut.style.display = 'none';
+    if (pFill) pFill.style.width = '5%';
+    if (pPct) pPct.innerText = '5%';
+    if (pStep) pStep.innerText = 'Initiating Pro Motion Pipeline...';
+  } else {
+    btnRender.disabled = true;
+    btnRender.innerText = "⏳ Rendering Reel in Progress...";
+    progressCard.style.display = "block";
+    videoOutputBox.style.display = "none";
+    progressBarFill.style.width = "5%";
+    progressPctText.innerText = "5%";
+    progressStepText.innerText = "Initiating Production Pipeline...";
+  }
 
   const rawScriptVal = scriptTextarea.value.trim();
   const safeCustomScript = (rawScriptVal && !rawScriptVal.startsWith('⏳') && !rawScriptVal.startsWith('Error generating')) ? rawScriptVal : '';
@@ -2078,35 +2102,41 @@ function pollRenderProgress() {
       const data = await parseApiJson(res);
 
       const pct = data.percentage || 0;
-      progressBarFill.style.width = `${pct}%`;
-      progressPctText.innerText = `${pct}%`;
-      progressDetailText.innerText = data.message || "Working...";
-
-      const pStep = document.getElementById('pro-progress-step');
-      const pPct = document.getElementById('pro-progress-pct');
-      const pFill = document.getElementById('pro-progress-bar-fill');
-      const pDet = document.getElementById('pro-progress-detail');
-      if (pFill) pFill.style.width = `${pct}%`;
-      if (pPct) pPct.innerText = `${pct}%`;
-      if (pDet) pDet.innerText = data.message || "Working...";
+      const isProOwner = activeRenderOwnerTab === 'pro-studio';
+      if (isProOwner) {
+        const pPct = document.getElementById('pro-progress-pct');
+        const pFill = document.getElementById('pro-progress-bar-fill');
+        const pDet = document.getElementById('pro-progress-detail');
+        if (pFill) pFill.style.width = `${pct}%`;
+        if (pPct) pPct.innerText = `${pct}%`;
+        if (pDet) pDet.innerText = data.message || "Working...";
+      } else {
+        progressBarFill.style.width = `${pct}%`;
+        progressPctText.innerText = `${pct}%`;
+        progressDetailText.innerText = data.message || "Working...";
+      }
 
       if (data.status === 'completed') {
         clearInterval(progressPollInterval);
         progressPollInterval = null;
-        btnRender.disabled = false;
-        btnRender.innerText = "🚀 Render Viral Reel (9:16 MP4)";
-        progressStepText.innerText = "🎉 Complete!";
-        if (pStep) pStep.innerText = "🎉 Complete!";
-        const proBtnRender = document.getElementById('pro-btn-render');
-        if (proBtnRender) {
-          proBtnRender.disabled = false;
-          proBtnRender.innerText = "🚀 Render Selected Format (1080p HD MP4)";
+        if (isProOwner) {
+          const pStep = document.getElementById('pro-progress-step');
+          const proBtnRender = document.getElementById('pro-btn-render');
+          if (pStep) pStep.innerText = "🎉 Complete!";
+          if (proBtnRender) {
+            proBtnRender.disabled = false;
+            proBtnRender.innerText = "🚀 Render Selected Format (1080p HD MP4)";
+          }
+        } else {
+          btnRender.disabled = false;
+          btnRender.innerText = "🚀 Render Viral Reel (9:16 MP4)";
+          progressStepText.innerText = "🎉 Complete!";
         }
 
-        // Show video player with ?t= cache buster so browser never plays stale cached video
+        // Show video player ONLY inside the tab that started the render
         if (data.result && data.result.video_filename) {
           const videoUrl = `/output/${data.result.video_filename}?t=${Date.now()}`;
-          showOutputVideo(videoUrl, data.result.video_filename);
+          showOutputVideo(videoUrl, data.result.video_filename, activeRenderOwnerTab);
           loadRecentVideos();
         }
         updateTtsHeaderStatus();
@@ -2348,6 +2378,10 @@ function applyHashRoute() {
     switchWorkspaceTab('pro-studio', { updateHash: false });
     return;
   }
+  if (hash === '#news-creator') {
+    switchWorkspaceTab('news-creator', { updateHash: false });
+    return;
+  }
   switchWorkspaceTab('classic', { updateHash: false });
   const routeMap = {
     '#trending': 'panel-trending',
@@ -2434,26 +2468,61 @@ function syncProStudioFromMain() {
 }
 
 function switchWorkspaceTab(tabName, { updateHash = true } = {}) {
-  const isPro = tabName === 'pro-studio';
+  const activeTab = (tabName === 'pro-studio' || tabName === 'news-creator') ? tabName : 'classic';
+  const isPro = activeTab === 'pro-studio';
+  const isNews = activeTab === 'news-creator';
+  const isClassic = activeTab === 'classic';
+
   const classicWrap = document.getElementById('classic-studio-wrap');
   const proWrap = document.getElementById('pro-studio-view');
+  const newsWrap = document.getElementById('news-studio-view');
   const btnClassic = document.getElementById('tab-btn-classic');
   const btnPro = document.getElementById('tab-btn-pro');
-  if (classicWrap) classicWrap.style.display = isPro ? 'none' : '';
+  const btnNews = document.getElementById('tab-btn-news');
+  const btnPopout = document.getElementById('btn-popout-tab');
+
+  if (classicWrap) classicWrap.style.display = isClassic ? '' : 'none';
   if (proWrap) proWrap.style.display = isPro ? 'flex' : 'none';
-  if (btnClassic) btnClassic.classList.toggle('active', !isPro);
+  if (newsWrap) newsWrap.style.display = isNews ? 'flex' : 'none';
+  if (btnClassic) btnClassic.classList.toggle('active', isClassic);
   if (btnPro) btnPro.classList.toggle('active', isPro);
-  const mobileProTab = document.querySelector('.mobile-bottom-nav .nav-tab[data-workspace-tab="pro-studio"]');
-  if (mobileProTab && isPro) {
+  if (btnNews) btnNews.classList.toggle('active', isNews);
+
+  // Hide the Classic/Pro engine strip on News Creator tab for a clean workspace
+  document.querySelectorAll('#top-mode-bar .top-mode-group').forEach(g => {
+    g.style.display = isNews ? 'none' : '';
+  });
+
+  // Pause background video playback cleanly when leaving a tab
+  if (!isClassic) {
+    if (finalVideoPlayer) finalVideoPlayer.pause();
+    if (centerVideoPlayer) centerVideoPlayer.pause();
+  }
+  if (!isPro) {
+    const pv = document.getElementById('pro-video-player');
+    if (pv) pv.pause();
+  }
+  if (!isNews) {
+    const ns = document.getElementById('news-source-player');
+    const nv = document.getElementById('news-video-player');
+    if (ns) ns.pause();
+    if (nv) nv.pause();
+  }
+
+  const targetHash = isPro ? '#pro-studio' : (isNews ? '#news-creator' : '');
+  if (btnPopout) {
+    btnPopout.href = targetHash ? `/${targetHash}` : '/';
+    btnPopout.title = `Open ${isNews ? 'News & Creator Reel' : isPro ? '3D & Pro Formats' : 'Classic Video Studio'} in a new browser tab`;
+  }
+
+  const mobileTargetTab = document.querySelector(`.mobile-bottom-nav .nav-tab[data-workspace-tab="${activeTab}"]`);
+  if (mobileTargetTab && !isClassic) {
     navTabs.forEach(t => t.classList.remove('active'));
-    mobileProTab.classList.add('active');
+    mobileTargetTab.classList.add('active');
   }
   if (isPro) syncProStudioFromMain();
-  if (updateHash) {
-    const targetHash = isPro ? '#pro-studio' : '';
-    if (window.location.hash !== targetHash) {
-      history.replaceState(null, '', targetHash || window.location.pathname);
-    }
+  if (updateHash && window.location.hash !== targetHash) {
+    history.replaceState(null, '', targetHash || window.location.pathname);
   }
 }
 
@@ -2672,7 +2741,7 @@ function syncProTargetPillAndSelect() {
       const pOut = document.getElementById('pro-video-output-box');
       if (pCard) pCard.style.display = 'block';
       if (pOut) pOut.style.display = 'none';
-      startReelRender();
+      startReelRender('pro-studio');
     });
   }
 
@@ -2796,3 +2865,450 @@ if (btnCopyLanUrl) {
 }
 
 
+
+// ==========================================================================
+// TAB 3: NEWS & CREATOR COMMENTARY REEL STUDIO CONTROLLER (/#news-creator)
+// ==========================================================================
+(function initNewsCreatorStudio() {
+  const btnTabNews = document.getElementById('tab-btn-news');
+  const btnBackClassic = document.getElementById('news-btn-back-classic');
+  if (btnTabNews) btnTabNews.addEventListener('click', () => switchWorkspaceTab('news-creator'));
+  if (btnBackClassic) btnBackClassic.addEventListener('click', () => switchWorkspaceTab('classic'));
+
+  const localSel = document.getElementById('news-local-video-select');
+  const btnRefresh = document.getElementById('news-btn-refresh-videos');
+  const fileInp = document.getElementById('news-video-file-input');
+  const fitSel = document.getElementById('news-fit-mode');
+  const videoMetaEl = document.getElementById('news-video-meta');
+  const topicInp = document.getElementById('news-topic-input');
+  const creditInp = document.getElementById('news-credit-input');
+  const btnAnalyze = document.getElementById('news-btn-analyze');
+  const themeGrid = document.getElementById('news-theme-grid');
+  const activeThemeBadge = document.getElementById('news-active-theme-badge');
+
+  const insetGallery = document.getElementById('news-inset-gallery');
+  const showInsetChk = document.getElementById('news-show-inset-check');
+  const insetFileInp = document.getElementById('news-inset-file-input');
+  const insetUrlInp = document.getElementById('news-inset-url-input');
+
+  const wmInp = document.getElementById('news-watermark-input');
+  const showWmChk = document.getElementById('news-show-wm-check');
+  const wmPosSel = document.getElementById('news-wm-pos-select');
+  const topBannerInp = document.getElementById('news-top-banner-input');
+  const kickerInp = document.getElementById('news-kicker-input');
+  const highlightInp = document.getElementById('news-highlight-input');
+  const headlineInp = document.getElementById('news-headline-input');
+  const quoteInp = document.getElementById('news-quote-input');
+  const capTextarea = document.getElementById('news-caption-textarea');
+  const btnCopyCap = document.getElementById('news-btn-copy-caption');
+  const syncDlChk = document.getElementById('news-sync-downloads-check');
+  const btnRenderNews = document.getElementById('news-btn-render');
+
+  const liveStage = document.getElementById('news-live-stage');
+  const srcPlayer = document.getElementById('news-source-player');
+  const pvWm = document.getElementById('news-pv-watermark');
+  const pvWmText = document.getElementById('news-pv-watermark-text');
+  const pvTopBanner = document.getElementById('news-pv-top-banner');
+  const pvKicker = document.getElementById('news-pv-kicker');
+  const pvArrow = document.getElementById('news-pv-arrow');
+  const pvInsetWrap = document.getElementById('news-pv-inset-wrap');
+  const pvInsetImg = document.getElementById('news-pv-inset-img');
+  const pvHighlight = document.getElementById('news-pv-highlight');
+  const pvHeadline = document.getElementById('news-pv-headline');
+  const pvQuote = document.getElementById('news-pv-quote');
+
+  const progCard = document.getElementById('news-progress-card');
+  const progStep = document.getElementById('news-progress-step');
+  const progPct = document.getElementById('news-progress-pct');
+  const progFill = document.getElementById('news-progress-bar-fill');
+  const progDet = document.getElementById('news-progress-detail');
+  const outBox = document.getElementById('news-video-output-box');
+  const outDl = document.getElementById('news-btn-download');
+  const outPlayer = document.getElementById('news-video-player');
+
+  if (!liveStage || !localSel) return;
+
+  let currentThemeId = 'falcon_midnight';
+  let currentVideoPath = '';
+  let currentInsetUrl = '';
+  let themeList = [];
+  let suggestedImages = [];
+
+  function updateLivePreview() {
+    const themeObj = themeList.find(t => t.id === currentThemeId);
+    liveStage.className = `news-live-stage theme-${currentThemeId}${fitSel && fitSel.value === 'blur_fit' ? ' fit-blur' : ''}`;
+    if (activeThemeBadge && themeObj) activeThemeBadge.textContent = themeObj.name;
+
+    const wmTxt = (wmInp && wmInp.value.trim()) || 'falconspido.com';
+    const wmVisible = !showWmChk || showWmChk.checked;
+    if (pvWm) {
+      pvWm.style.display = wmVisible ? 'inline-flex' : 'none';
+      pvWm.classList.toggle('left', wmPosSel && wmPosSel.value === 'top-left');
+    }
+    if (pvWmText) pvWmText.textContent = wmTxt;
+
+    const tbTxt = (topBannerInp && topBannerInp.value.trim()) || '';
+    if (pvTopBanner) {
+      pvTopBanner.style.display = tbTxt ? 'block' : 'none';
+      pvTopBanner.textContent = tbTxt;
+    }
+
+    const kickerTxt = (kickerInp && kickerInp.value.trim()) || '';
+    if (pvKicker) {
+      pvKicker.style.display = kickerTxt ? 'inline-block' : 'none';
+      pvKicker.textContent = kickerTxt;
+    }
+
+    const hlTxt = (highlightInp && highlightInp.value.trim()) || '';
+    if (pvHighlight) {
+      pvHighlight.style.display = hlTxt ? 'inline-block' : 'none';
+      pvHighlight.textContent = hlTxt;
+    }
+
+    const hdTxt = (headlineInp && headlineInp.value.trim()) || '';
+    if (pvHeadline) {
+      pvHeadline.style.display = hdTxt ? 'block' : 'none';
+      pvHeadline.textContent = hdTxt;
+    }
+
+    const qTxt = (quoteInp && quoteInp.value.trim()) || '';
+    if (pvQuote) {
+      pvQuote.style.display = qTxt ? 'block' : 'none';
+      pvQuote.textContent = qTxt;
+    }
+
+    const showCircle = (!showInsetChk || showInsetChk.checked) && Boolean(currentInsetUrl);
+    if (pvInsetWrap) pvInsetWrap.style.display = showCircle ? 'block' : 'none';
+    if (pvArrow) pvArrow.style.display = (showCircle && kickerTxt) ? 'block' : 'none';
+    if (pvInsetImg && currentInsetUrl && pvInsetImg.src !== currentInsetUrl) {
+      pvInsetImg.src = currentInsetUrl;
+    }
+  }
+
+  function renderThemeCards() {
+    if (!themeGrid) return;
+    themeGrid.innerHTML = '';
+    themeList.forEach(t => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `news-theme-card ${t.id === currentThemeId ? 'active' : ''}`;
+      btn.innerHTML = `<span class="news-theme-swatch" style="background:${t.pill_bg};"></span><span>${escapeHtml(t.name)}</span>`;
+      btn.title = t.desc || t.name;
+      btn.addEventListener('click', () => {
+        currentThemeId = t.id;
+        renderThemeCards();
+        updateLivePreview();
+      });
+      themeGrid.appendChild(btn);
+    });
+  }
+
+  function renderInsetThumbs() {
+    if (!insetGallery) return;
+    insetGallery.innerHTML = '';
+    suggestedImages.forEach(url => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `news-inset-thumb ${url === currentInsetUrl ? 'active' : ''}`;
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = 'Candidate inset';
+      img.addEventListener('error', () => btn.remove());
+      btn.appendChild(img);
+      btn.addEventListener('click', () => {
+        currentInsetUrl = url;
+        if (insetUrlInp && !url.startsWith('data:')) insetUrlInp.value = url;
+        renderInsetThumbs();
+        updateLivePreview();
+      });
+      insetGallery.appendChild(btn);
+    });
+  }
+
+  function setSelectedVideo(pathStr, labelText = '', autoLoadStream = true) {
+    currentVideoPath = pathStr || '';
+    if (!currentVideoPath) {
+      if (srcPlayer) {
+        srcPlayer.pause();
+        srcPlayer.removeAttribute('src');
+        srcPlayer.load();
+      }
+      if (videoMetaEl) videoMetaEl.textContent = 'No video selected yet.';
+      return;
+    }
+    const newsView = document.getElementById('news-studio-view');
+    const isNewsActive = Boolean(newsView && newsView.style.display !== 'none');
+    if (srcPlayer && (autoLoadStream && isNewsActive)) {
+      srcPlayer.src = `/api/news-creator/video-stream?path=${encodeURIComponent(currentVideoPath)}&t=${Date.now()}`;
+      safePlayVideo(srcPlayer);
+    }
+    if (videoMetaEl) videoMetaEl.textContent = labelText ? `Loaded: ${labelText}` : `Selected: ${currentVideoPath}`;
+  }
+  if (btnTabNews) {
+    btnTabNews.addEventListener('click', () => {
+      if (currentVideoPath && srcPlayer && !srcPlayer.getAttribute('src')) {
+        srcPlayer.src = `/api/news-creator/video-stream?path=${encodeURIComponent(currentVideoPath)}&t=${Date.now()}`;
+        safePlayVideo(srcPlayer);
+      }
+    });
+  }
+
+  async function loadNewsMeta(preserveSelection = true) {
+    try {
+      const res = await fetch(`/api/news-creator/meta?t=${Date.now()}`, { cache: 'no-store' });
+      const data = await parseApiJson(res);
+      themeList = data.themes || [];
+      renderThemeCards();
+
+      const prevVal = preserveSelection ? (currentVideoPath || localSel.value) : '';
+      localSel.innerHTML = '<option value="">Select video from Downloads / Output...</option>';
+      (data.local_videos || []).forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v.path;
+        opt.textContent = v.label;
+        localSel.appendChild(opt);
+      });
+      if (prevVal && Array.from(localSel.options).some(o => o.value === prevVal)) {
+        localSel.value = prevVal;
+      } else if (!currentVideoPath && data.local_videos && data.local_videos.length) {
+        localSel.value = data.local_videos[0].path;
+        setSelectedVideo(data.local_videos[0].path, data.local_videos[0].name);
+      }
+      if (wmInp && !wmInp.value.trim()) wmInp.value = data.default_watermark || 'falconspido.com';
+      updateLivePreview();
+    } catch (e) {
+      console.error('News Creator meta error:', e);
+    }
+  }
+
+  localSel.addEventListener('change', () => {
+    const opt = localSel.options[localSel.selectedIndex];
+    setSelectedVideo(localSel.value, opt ? opt.textContent : '');
+  });
+
+  if (btnRefresh) btnRefresh.addEventListener('click', () => loadNewsMeta(true));
+
+  if (fileInp) {
+    fileInp.addEventListener('change', async () => {
+      const f = fileInp.files && fileInp.files[0];
+      if (!f) return;
+      if (videoMetaEl) videoMetaEl.textContent = `Uploading ${f.name}...`;
+      try {
+        const fd = new FormData();
+        fd.append('file', f);
+        const res = await fetch('/api/news-creator/upload-video', { method: 'POST', body: fd });
+        const data = await parseApiJson(res);
+        if (data.success && data.path) {
+          await loadNewsMeta(false);
+          const opt = document.createElement('option');
+          opt.value = data.path;
+          opt.textContent = `[Uploaded] ${data.name}`;
+          localSel.appendChild(opt);
+          localSel.value = data.path;
+          setSelectedVideo(data.path, data.name);
+        }
+      } catch (err) {
+        alert('Upload failed: ' + err.message);
+      } finally {
+        fileInp.value = '';
+      }
+    });
+  }
+
+  if (insetFileInp) {
+    insetFileInp.addEventListener('change', async () => {
+      const f = insetFileInp.files && insetFileInp.files[0];
+      if (!f) return;
+      try {
+        const fd = new FormData();
+        fd.append('file', f);
+        const res = await fetch('/api/news-creator/upload-inset', { method: 'POST', body: fd });
+        const data = await parseApiJson(res);
+        if (data.success && data.data_uri) {
+          suggestedImages = [data.data_uri, ...suggestedImages.filter(u => u !== data.data_uri)].slice(0, 8);
+          currentInsetUrl = data.data_uri;
+          if (insetUrlInp) insetUrlInp.value = '';
+          renderInsetThumbs();
+          updateLivePreview();
+        }
+      } catch (err) {
+        alert('Inset upload failed: ' + err.message);
+      } finally {
+        insetFileInp.value = '';
+      }
+    });
+  }
+
+  if (insetUrlInp) {
+    insetUrlInp.addEventListener('input', () => {
+      const val = insetUrlInp.value.trim();
+      if (val) {
+        currentInsetUrl = val;
+        updateLivePreview();
+      }
+    });
+  }
+
+  if (btnAnalyze) {
+    btnAnalyze.addEventListener('click', async () => {
+      const origTxt = btnAnalyze.textContent;
+      btnAnalyze.disabled = true;
+      btnAnalyze.textContent = '⏳ Researching Web & Audio...';
+      try {
+        const res = await fetch('/api/news-creator/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            video_path: currentVideoPath,
+            topic_text: topicInp ? topicInp.value : '',
+            credit_handle: creditInp ? creditInp.value : '',
+            watermark_text: wmInp ? wmInp.value : 'falconspido.com',
+          })
+        });
+        const data = await parseApiJson(res);
+        if (data.kicker_text && kickerInp) kickerInp.value = data.kicker_text;
+        if (data.highlight_headline && highlightInp) highlightInp.value = data.highlight_headline;
+        if (data.main_headline && headlineInp) headlineInp.value = data.main_headline;
+        if (data.sub_quote && quoteInp) quoteInp.value = data.sub_quote;
+        if (data.caption_full && capTextarea) capTextarea.value = data.caption_full;
+
+        const imgs = [...(data.suggested_images || [])];
+        if (data.fallback_frame && !imgs.includes(data.fallback_frame)) imgs.push(data.fallback_frame);
+        suggestedImages = imgs.slice(0, 8);
+        currentInsetUrl = data.selected_inset || suggestedImages[0] || '';
+        if (insetUrlInp && currentInsetUrl && !currentInsetUrl.startsWith('data:')) {
+          insetUrlInp.value = currentInsetUrl;
+        }
+        renderInsetThumbs();
+        updateLivePreview();
+      } catch (err) {
+        alert('Research failed: ' + (err && err.message ? err.message : err));
+      } finally {
+        btnAnalyze.disabled = false;
+        btnAnalyze.textContent = origTxt;
+      }
+    });
+  }
+
+  [wmInp, topBannerInp, kickerInp, highlightInp, headlineInp, quoteInp].forEach(el => {
+    if (el) el.addEventListener('input', updateLivePreview);
+  });
+  [showWmChk, wmPosSel, showInsetChk, fitSel].forEach(el => {
+    if (el) el.addEventListener('change', updateLivePreview);
+  });
+
+  if (btnCopyCap && capTextarea) {
+    btnCopyCap.addEventListener('click', async () => {
+      if (!capTextarea.value.trim()) return;
+      await safeCopyText(capTextarea.value);
+      const orig = btnCopyCap.textContent;
+      btnCopyCap.textContent = '✅ Copied!';
+      setTimeout(() => { btnCopyCap.textContent = orig; }, 1800);
+    });
+  }
+
+  function pollNewsProgress() {
+    if (newsPollInterval) {
+      clearInterval(newsPollInterval);
+      newsPollInterval = null;
+    }
+    newsPollInterval = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/news-creator/progress?t=${Date.now()}`, { cache: 'no-store' });
+        const data = await parseApiJson(res);
+        const pct = data.percentage || 0;
+        if (progFill) progFill.style.width = `${pct}%`;
+        if (progPct) progPct.textContent = `${pct}%`;
+        if (progDet) progDet.textContent = data.message || 'Compositing...';
+
+        if (data.status === 'completed') {
+          clearInterval(newsPollInterval);
+          newsPollInterval = null;
+          if (progStep) progStep.textContent = '🎉 Ready!';
+          if (btnRenderNews) {
+            btnRenderNews.disabled = false;
+            btnRenderNews.textContent = '🎬 Render 1080×1920 HD Creator Reel';
+          }
+          if (data.result && data.result.video_filename) {
+            const url = `/output/${data.result.video_filename}?t=${Date.now()}`;
+            if (outPlayer) {
+              outPlayer.src = url;
+              safePlayVideo(outPlayer);
+            }
+            if (outDl) {
+              outDl.href = url;
+              outDl.setAttribute('download', data.result.video_filename);
+            }
+            if (outBox) outBox.style.display = 'flex';
+            loadRecentVideos();
+          }
+        } else if (data.status === 'failed') {
+          clearInterval(newsPollInterval);
+          newsPollInterval = null;
+          if (btnRenderNews) {
+            btnRenderNews.disabled = false;
+            btnRenderNews.textContent = '🎬 Render 1080×1920 HD Creator Reel';
+          }
+          alert('Render Error: ' + (data.error || 'Unknown error'));
+        }
+      } catch (e) {
+        console.error('News poll error:', e);
+      }
+    }, 1000);
+  }
+
+  if (btnRenderNews) {
+    btnRenderNews.addEventListener('click', async () => {
+      if (!currentVideoPath) {
+        alert('Pehle Downloads me se koi video choose karein ya upload karein.');
+        return;
+      }
+      btnRenderNews.disabled = true;
+      btnRenderNews.textContent = '⏳ Rendering HD 1080×1920 Reel...';
+      if (progCard) progCard.style.display = 'block';
+      if (outBox) outBox.style.display = 'none';
+      if (progFill) progFill.style.width = '5%';
+      if (progPct) progPct.textContent = '5%';
+
+      try {
+        const res = await fetch('/api/news-creator/render', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            video_path: currentVideoPath,
+            theme_id: currentThemeId,
+            watermark_text: wmInp ? wmInp.value : 'falconspido.com',
+            show_watermark: !showWmChk || showWmChk.checked,
+            watermark_pos: wmPosSel ? wmPosSel.value : 'top-right',
+            top_banner_text: topBannerInp ? topBannerInp.value : '',
+            kicker_text: kickerInp ? kickerInp.value : '',
+            highlight_headline: highlightInp ? highlightInp.value : '',
+            main_headline: headlineInp ? headlineInp.value : '',
+            sub_quote: quoteInp ? quoteInp.value : '',
+            credit_handle: creditInp ? creditInp.value : '',
+            caption_full: capTextarea ? capTextarea.value : '',
+            inset_image_url: currentInsetUrl,
+            show_inset: !showInsetChk || showInsetChk.checked,
+            fit_mode: fitSel ? fitSel.value : 'cover',
+            sync_to_downloads: Boolean(syncDlChk && syncDlChk.checked),
+          })
+        });
+        const data = await parseApiJson(res);
+        if (!data.success) {
+          alert(data.message || 'Could not start render');
+          btnRenderNews.disabled = false;
+          btnRenderNews.textContent = '🎬 Render 1080×1920 HD Creator Reel';
+          return;
+        }
+        pollNewsProgress();
+      } catch (err) {
+        alert('Render failed: ' + (err && err.message ? err.message : err));
+        btnRenderNews.disabled = false;
+        btnRenderNews.textContent = '🎬 Render 1080×1920 HD Creator Reel';
+      }
+    });
+  }
+
+  loadNewsMeta(true);
+  applyHashRoute();
+})();

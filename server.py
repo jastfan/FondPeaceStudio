@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 import json
 import asyncio
@@ -29,6 +30,14 @@ from trending_fetcher import fetch_trending_repos, fetch_repo_readme, fetch_repo
 from website_fetcher import is_github_repo_input, fetch_website_research_async, normalize_website_url
 from multi_source_fetcher import fetch_multi_source_trends, SUPPORTED_SOURCES
 from pro_motion.visual_craft import UIUX_CRAFT_18_STACK, get_craft_stack_metadata, is_uiux_craft_stack_target
+from pro_motion.news_creator_engine import (
+    COPYRIGHT_DISCLAIMER,
+    NEWS_CREATOR_THEMES,
+    analyze_news_creator_source,
+    list_local_candidate_videos,
+    render_news_creator_reel,
+    resolve_video_path,
+)
 from script_generator import generate_voiceover_script
 from tts_engine import generate_voiceover_audio, get_tts_pool_status
 from config import GEMINI_KEYS, DEFAULT_DEEPMIND_VOICE, NORMAL_SCROLL_SPEED_PPS, install_silent_subprocess_hook, get_studio_build_id
@@ -668,6 +677,165 @@ async def get_network_info():
         "lan_ip": ip,
         "port": 8000
     }
+
+
+# ============================================================================
+# TAB 3: NEWS & CREATOR COMMENTARY REEL STUDIO (ISOLATED STATE & PIPELINE)
+# ============================================================================
+NEWS_UPLOADS_DIR = TEMP_DIR / "news_uploads"
+NEWS_UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+
+news_job_progress: Dict[str, object] = {
+    "status": "idle",
+    "percentage": 0,
+    "message": "Ready.",
+    "result": None,
+    "error": None,
+}
+
+
+class NewsAnalyzeRequest(BaseModel):
+    video_path: str = ""
+    topic_text: str = ""
+    credit_handle: str = ""
+    watermark_text: str = "falconspido.com"
+    niche: str = "Startups, Tech & Current Affairs"
+
+
+class NewsRenderRequest(BaseModel):
+    video_path: str
+    theme_id: str = "falcon_midnight"
+    watermark_text: str = "falconspido.com"
+    show_watermark: bool = True
+    watermark_pos: str = "top-right"
+    top_banner_text: str = ""
+    kicker_text: str = "TRENDING:"
+    highlight_headline: str = ""
+    main_headline: str = ""
+    sub_quote: str = ""
+    credit_handle: str = ""
+    caption_full: str = ""
+    inset_image_url: str = ""
+    show_inset: bool = True
+    fit_mode: str = "cover"
+    sync_to_downloads: bool = False
+
+
+def _is_allowed_local_video(p: Optional[Path]) -> bool:
+    if not p or not p.is_file():
+        return False
+    allowed_roots = [
+        (Path.home() / "Downloads").resolve(),
+        OUTPUT_DIR.resolve(),
+        NEWS_UPLOADS_DIR.resolve(),
+    ]
+    rp = p.resolve()
+    return any(root == rp.parent or root in rp.parents for root in allowed_roots)
+
+
+@app.get("/api/news-creator/meta")
+async def news_creator_meta():
+    return {
+        "themes": list(NEWS_CREATOR_THEMES.values()),
+        "local_videos": list_local_candidate_videos(),
+        "default_watermark": "falconspido.com",
+        "disclaimer": COPYRIGHT_DISCLAIMER,
+    }
+
+
+@app.post("/api/news-creator/upload-video")
+async def news_creator_upload_video(file: UploadFile = File(...)):
+    safe_name = re.sub(r"[^a-zA-Z0-9_.-]+", "_", Path(file.filename or "upload.mp4").name)
+    if not safe_name.lower().endswith((".mp4", ".mov", ".mkv", ".webm")):
+        safe_name += ".mp4"
+    dst = NEWS_UPLOADS_DIR / f"{int(datetime.now().timestamp())}_{safe_name}"
+    with open(dst, "wb") as out_f:
+        while True:
+            chunk = await file.read(1024 * 1024)
+            if not chunk:
+                break
+            out_f.write(chunk)
+    return {"success": True, "path": str(dst.resolve()), "name": dst.name}
+
+
+@app.post("/api/news-creator/upload-inset")
+async def news_creator_upload_inset(file: UploadFile = File(...)):
+    raw = await file.read(8 * 1024 * 1024)
+    ext = Path(file.filename or "inset.jpg").suffix.lower().lstrip(".") or "jpeg"
+    mime = "image/png" if ext == "png" else ("image/webp" if ext == "webp" else "image/jpeg")
+    import base64
+    return {"success": True, "data_uri": f"data:{mime};base64,{base64.b64encode(raw).decode('ascii')}"}
+
+
+@app.get("/api/news-creator/video-stream")
+async def news_creator_video_stream(path: str):
+    resolved = resolve_video_path(path)
+    if not _is_allowed_local_video(resolved):
+        raise HTTPException(status_code=404, detail="Video not found in Downloads, Output, or Uploads.")
+    return FileResponse(str(resolved), media_type="video/mp4")
+
+
+@app.post("/api/news-creator/analyze")
+async def news_creator_analyze(req: NewsAnalyzeRequest):
+    if req.video_path:
+        rp = resolve_video_path(req.video_path)
+        if not _is_allowed_local_video(rp):
+            raise HTTPException(status_code=400, detail="Selected video path is not accessible.")
+    try:
+        res = await asyncio.to_thread(
+            analyze_news_creator_source,
+            video_path_str=req.video_path,
+            topic_text=req.topic_text,
+            credit_handle=req.credit_handle,
+            watermark_text=req.watermark_text,
+            niche=req.niche,
+        )
+        return {"success": True, **res}
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+async def _run_news_creator_task(req: NewsRenderRequest):
+    global news_job_progress
+    try:
+        def on_prog(pct: int, msg: str):
+            news_job_progress["status"] = "rendering"
+            news_job_progress["percentage"] = pct
+            news_job_progress["message"] = msg
+
+        res = await render_news_creator_reel(req.dict(), progress_callback=on_prog)
+        news_job_progress["status"] = "completed"
+        news_job_progress["percentage"] = 100
+        news_job_progress["message"] = "High-Quality 1080x1920 Creator Reel Ready!"
+        news_job_progress["result"] = res
+    except Exception as exc:
+        news_job_progress["status"] = "failed"
+        news_job_progress["error"] = str(exc)
+        news_job_progress["message"] = f"Error: {exc}"
+
+
+@app.post("/api/news-creator/render")
+async def news_creator_render(req: NewsRenderRequest, bg_tasks: BackgroundTasks):
+    global news_job_progress
+    if news_job_progress["status"] == "rendering":
+        return {"success": False, "message": "A Creator Reel render is already running."}
+    rp = resolve_video_path(req.video_path)
+    if not _is_allowed_local_video(rp):
+        raise HTTPException(status_code=400, detail="Please choose a valid video from Downloads or upload one.")
+    news_job_progress = {
+        "status": "rendering",
+        "percentage": 5,
+        "message": "Starting HD Creator Reel compositor...",
+        "result": None,
+        "error": None,
+    }
+    bg_tasks.add_task(_run_news_creator_task, req)
+    return {"success": True, "message": "Creator Reel render started."}
+
+
+@app.get("/api/news-creator/progress")
+async def news_creator_progress():
+    return news_job_progress
 
 # Root PWA and Static Endpoints
 @app.get("/manifest.json", response_class=FileResponse)

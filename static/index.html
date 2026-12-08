@@ -63,9 +63,10 @@
   <!-- Top Workspace Tabs + Quick Engine & Desk Surface Switcher (Default: Classic Safe) -->
   <div id="top-mode-bar" class="top-mode-bar">
     <div class="top-workspace-tabs">
-      <button type="button" id="tab-btn-classic" class="workspace-tab-btn active" data-workspace="classic">📱 Classic Studio (Default)</button>
-      <button type="button" id="tab-btn-pro" class="workspace-tab-btn" data-workspace="pro-studio">🎬 Pro 3D &amp; Formats Studio (Live Demos)</button>
-      <a href="/#pro-studio" target="_blank" class="workspace-tab-link" title="Open Pro 3D & Formats Studio in a separate browser tab">↗ New Tab</a>
+      <button type="button" id="tab-btn-classic" class="workspace-tab-btn active" data-workspace="classic">📱 Classic Video Studio</button>
+      <button type="button" id="tab-btn-pro" class="workspace-tab-btn" data-workspace="pro-studio">🎬 3D &amp; Pro Formats</button>
+      <button type="button" id="tab-btn-news" class="workspace-tab-btn" data-workspace="news-creator">📰 News &amp; Creator Reel</button>
+      <a id="btn-popout-tab" href="/" target="_blank" class="workspace-tab-link" title="Open active workspace tab in a new browser window">↗ Pop Out</a>
     </div>
     <div class="top-mode-group">
       <span class="top-mode-lbl">🎬 Mode:</span>
@@ -947,6 +948,202 @@
     </div>
   </section>
 
+  <!-- TAB 3: News & Creator Commentary Reel Studio (/#news-creator) -->
+  <section id="news-studio-view" class="news-studio-view" style="display: none;">
+    <div class="news-topbar">
+      <div>
+        <h2>📰 News &amp; Creator Commentary Reel Studio</h2>
+        <p>Apni ya kisi creator ki video upload/select karein — automatic web research, circular cutout, 6 original themes, falconspido.com watermark, aur Section 52(1)(b) disclaimer ke sath 1080×1920 HD reel export karein.</p>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <button type="button" id="news-btn-refresh-videos" class="btn-secondary">🔄 Scan Downloads</button>
+        <button type="button" id="news-btn-back-classic" class="btn-secondary">← Classic Studio</button>
+      </div>
+    </div>
+
+    <div class="news-studio-grid">
+      <!-- Column 1: Source Video, Web Research & 6 Themes -->
+      <div class="panel news-col">
+        <div class="panel-header">
+          <span class="panel-title">🎞️ 1. Source Video &amp; Web Research</span>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label">📂 Pick Video (Downloads / Output)</label>
+          <select id="news-local-video-select" class="select-styled">
+            <option value="">Select video from Downloads...</option>
+          </select>
+          <div style="display:flex; gap:8px; margin-top:8px; align-items:center;">
+            <label class="btn-secondary" style="cursor:pointer; flex:1; text-align:center;">
+              📤 Upload Video (MP4/MOV)
+              <input type="file" id="news-video-file-input" accept="video/mp4,video/quicktime,video/webm,video/*" style="display:none;">
+            </label>
+            <select id="news-fit-mode" class="select-styled" style="width:130px;">
+              <option value="cover" selected>9:16 Cover</option>
+              <option value="blur_fit">Blur Fit</option>
+            </select>
+          </div>
+          <div id="news-video-meta" style="font-size:11px; color:var(--text-muted); margin-top:6px;">No video selected yet.</div>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label">🧠 Story / News / Topic Input</label>
+          <textarea id="news-topic-input" class="textarea-styled" rows="4" placeholder="Story, headline ya notes paste karein — ya khali chhod dein taaki Whisper video ki audio sun kar khud research kare..."></textarea>
+          <div class="studio-grid-2" style="margin-top:8px;">
+            <input type="text" id="news-credit-input" class="input-styled" placeholder="Credit (e.g. @rakeshaddlakha)">
+            <button type="button" id="news-btn-analyze" class="btn-primary">🔍 Research &amp; Auto-Fill</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label">🎨 6 Broadcast Visual Themes</label>
+          <div id="news-theme-grid" class="news-theme-grid"></div>
+        </div>
+
+        <div class="control-group">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <label class="control-label">🖼️ Circular Inset Photo (Web + Upload)</label>
+            <label style="font-size:11px; color:var(--text-muted); display:flex; align-items:center; gap:5px; cursor:pointer;">
+              <input type="checkbox" id="news-show-inset-check" checked> Show Circle
+            </label>
+          </div>
+          <div id="news-inset-gallery" class="news-inset-gallery"></div>
+          <div style="display:flex; gap:8px; margin-top:8px;">
+            <label class="btn-secondary" style="cursor:pointer; flex:1; text-align:center;">
+              🖼️ Upload Custom Photo
+              <input type="file" id="news-inset-file-input" accept="image/*" style="display:none;">
+            </label>
+            <input type="text" id="news-inset-url-input" class="input-styled" placeholder="Or paste image URL..." style="flex:1;">
+          </div>
+        </div>
+      </div>
+
+      <!-- Column 2: Live 9:16 WYSIWYG Preview Stage -->
+      <div class="panel news-preview-col">
+        <div class="panel-header">
+          <span class="panel-title">📱 2. Live 9:16 Visual Preview</span>
+          <span id="news-active-theme-badge" class="pro-active-badge">Falcon Midnight</span>
+        </div>
+
+        <div class="news-phone-frame">
+          <div id="news-live-stage" class="news-live-stage theme-falcon_midnight">
+            <video id="news-source-player" class="news-source-video" muted loop playsinline controls></video>
+            <div class="news-scrim-top"></div>
+            <div class="news-scrim-bottom"></div>
+
+            <div id="news-pv-watermark" class="news-pv-watermark">
+              <span class="news-pv-dot"></span>
+              <span id="news-pv-watermark-text">falconspido.com</span>
+            </div>
+
+            <div id="news-pv-top-banner" class="news-pv-top-banner" style="display:none;"></div>
+
+            <div class="news-pv-lower">
+              <div class="news-pv-inset-row">
+                <span id="news-pv-kicker" class="news-pv-kicker">TRENDING:</span>
+                <svg id="news-pv-arrow" class="news-pv-arrow" viewBox="0 0 280 170" fill="none">
+                  <path d="M 10 138 Q 95 22 248 48" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+                  <path d="M 222 26 L 254 48 L 228 74" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <div id="news-pv-inset-wrap" class="news-pv-inset-wrap">
+                  <img id="news-pv-inset-img" alt="Circular Inset" />
+                </div>
+              </div>
+              <div id="news-pv-highlight" class="news-pv-highlight">Story Highlight Headline</div>
+              <div id="news-pv-headline" class="news-pv-headline">Clear, high-contrast creator commentary title goes here</div>
+              <div id="news-pv-quote" class="news-pv-quote">"Researched takeaway quote &amp; key fact"</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Column 3: All Editable Overlays, Structured Caption & HD Render -->
+      <div class="panel news-col">
+        <div class="panel-header">
+          <span class="panel-title">✍️ 3. Edit Overlays, Caption &amp; Export</span>
+        </div>
+
+        <div class="control-group">
+          <div class="studio-grid-2">
+            <div>
+              <label class="control-label">🏷️ Watermark Text (Editable)</label>
+              <input type="text" id="news-watermark-input" class="input-styled" value="falconspido.com" placeholder="falconspido.com">
+            </div>
+            <div>
+              <label class="control-label">📍 Watermark Corner</label>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <input type="checkbox" id="news-show-wm-check" checked>
+                <select id="news-wm-pos-select" class="select-styled">
+                  <option value="top-right" selected>Top Right</option>
+                  <option value="top-left">Top Left</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label">⬆️ Top Hook Text (Optional Above Frame)</label>
+          <input type="text" id="news-top-banner-input" class="input-styled" placeholder="Optional top headline / hook text above video...">
+        </div>
+
+        <div class="control-group">
+          <div class="studio-grid-2">
+            <div>
+              <label class="control-label">🔖 Top Badge / Kicker</label>
+              <input type="text" id="news-kicker-input" class="input-styled" value="TRENDING:" placeholder="STARTUP: / AI TECH: / INDIA:">
+            </div>
+            <div>
+              <label class="control-label">🎨 Highlight Bar Text</label>
+              <input type="text" id="news-highlight-input" class="input-styled" placeholder="Key 4-6 word hook...">
+            </div>
+          </div>
+          <label class="control-label" style="margin-top:8px;">📰 Main Bold Headline</label>
+          <textarea id="news-headline-input" class="textarea-styled" rows="2" placeholder="Main 2-3 line bold video headline..."></textarea>
+          <label class="control-label" style="margin-top:8px;">💬 Sub-Quote Line</label>
+          <input type="text" id="news-quote-input" class="input-styled" placeholder='"Supporting fact or quote..."'>
+        </div>
+
+        <div class="control-group">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <label class="control-label">📄 Full Caption + Credit + Tags + Disclaimer</label>
+            <button type="button" id="news-btn-copy-caption" class="btn-secondary" style="padding:4px 9px; font-size:11px;">📋 Copy Caption</button>
+          </div>
+          <textarea id="news-caption-textarea" class="textarea-styled" rows="8" placeholder="3-paragraph story, 🎥: credit, hashtags, [keywords] & Indian Copyright Act Section 52(1)(b) disclaimer..."></textarea>
+        </div>
+
+        <label style="display:flex; align-items:center; gap:8px; font-size:11.5px; color:var(--text-muted); margin-bottom:8px; cursor:pointer;">
+          <input type="checkbox" id="news-sync-downloads-check" checked>
+          <span>📥 Also save final HD MP4 to Downloads folder</span>
+        </label>
+
+        <button type="button" id="news-btn-render" class="btn-cta">🎬 Render 1080×1920 HD Creator Reel</button>
+
+        <div id="news-progress-card" class="render-card" style="display:none;">
+          <div class="progress-header">
+            <span id="news-progress-step">Compositing...</span>
+            <span id="news-progress-pct">0%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div id="news-progress-bar-fill" class="progress-bar-fill"></div>
+          </div>
+          <div class="progress-status-msg">
+            <span class="pulse-dot"></span>
+            <span id="news-progress-detail">Preparing 1080×1920 HD render...</span>
+          </div>
+        </div>
+
+        <div id="news-video-output-box" class="video-preview-box" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span style="font-weight:700; font-size:13px; color:var(--accent-green);">🎉 HD Creator Reel Ready!</span>
+            <a id="news-btn-download" href="#" download class="btn-primary" style="padding:6px 12px; font-size:12px;">⬇️ Download HD MP4</a>
+          </div>
+          <video id="news-video-player" class="video-player" controls autoplay loop playsinline></video>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Mobile Bottom App Navigation Bar (Active on Mobile & Small Tablets) -->
   <nav class="mobile-bottom-nav" id="mobile-nav">
     <button class="nav-tab active" data-target="panel-trending">
@@ -964,6 +1161,10 @@
     <button class="nav-tab" data-workspace-tab="pro-studio">
       <span class="nav-icon">🎬</span>
       <span class="nav-label">Pro 3D</span>
+    </button>
+    <button class="nav-tab" data-workspace-tab="news-creator">
+      <span class="nav-icon">📰</span>
+      <span class="nav-label">News Reel</span>
     </button>
     <button class="nav-tab" data-target="recent-videos-section">
       <span class="nav-icon">📁</span>
