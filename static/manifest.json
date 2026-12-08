@@ -9,7 +9,7 @@
   "background_color": "#070913",
   "theme_color": "#070913",
   "orientation": "any",
-  "description": "Produce viral 9:16 developer reels for trending GitHub repositories in one click with Google DeepMind studio TTS, Whisper karaoke sync, and high-retention social captions.",
+  "description": "Produce broadcast-grade 9:16 Reels, Shorts, TikToks & commentary videos free locally with AI voiceover, Whisper karaoke sync, feathered overlays, and multi-device PWA support.",
   "icons": [
     {
       "src": "/static/icon-192.png",
@@ -48,6 +48,12 @@
       "name": "Pro 3D Studio",
       "short_name": "Pro 3D",
       "url": "/#pro-studio",
+      "icons": [{ "src": "/static/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "News & Creator Reel",
+      "short_name": "News Reel",
+      "url": "/#news-creator",
       "icons": [{ "src": "/static/icon-192.png", "sizes": "192x192" }]
     },
     {

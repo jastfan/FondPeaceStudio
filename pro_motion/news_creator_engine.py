@@ -970,7 +970,11 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str, wm_logo_uri: 
         if (FONTS_DIR / "Poppins-ExtraBold.ttf").exists()
         else ((FONTS_DIR / "Poppins-Bold.ttf").as_uri() if (FONTS_DIR / "Poppins-Bold.ttf").exists() else "")
     )
-    font_italic = (FONTS_DIR / "Poppins-MediumItalic.ttf").as_uri() if (FONTS_DIR / "Poppins-MediumItalic.ttf").exists() else ""
+    font_med = (
+        (FONTS_DIR / "Poppins-Medium.ttf").as_uri()
+        if (FONTS_DIR / "Poppins-Medium.ttf").exists()
+        else ((FONTS_DIR / "Poppins-Bold.ttf").as_uri() if (FONTS_DIR / "Poppins-Bold.ttf").exists() else "")
+    )
     kicker_shadow = theme.get("kicker_shadow") or theme["ring_color"]
     main_len = len((spec.get("main_headline") or "").strip())
     shared_sz = 46 if main_len > 62 else 52
@@ -991,10 +995,10 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str, wm_logo_uri: 
     font-weight: 800;
   }}
   @font-face {{
-    font-family: 'StudioItalic';
-    src: url('{font_italic}');
+    font-family: 'StudioMed';
+    src: url('{font_med}');
     font-weight: 500;
-    font-style: italic;
+    font-style: normal;
   }}
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   html, body {{
@@ -1089,18 +1093,18 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str, wm_logo_uri: 
   }}
   .arrow-svg {{
     position: absolute;
-    left: 416px;
-    top: 1126px;
-    width: 214px;
-    height: 130px;
-    z-index: 12;
+    left: 440px;
+    top: 1110px;
+    width: 210px;
+    height: 215px;
+    z-index: 13;
     overflow: visible;
-    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.72));
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.75));
   }}
   .inset-circle {{
     position: absolute;
     right: 82px;
-    top: 860px;
+    top: 942px;
     width: 356px;
     height: 356px;
     z-index: 11;
@@ -1158,9 +1162,9 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str, wm_logo_uri: 
     width: 960px;
     z-index: 12;
     color: {theme['quote_fg']};
-    font-family: 'StudioItalic', 'Poppins', sans-serif;
+    font-family: 'StudioMed', 'Poppins', sans-serif;
     font-size: 30px;
-    font-style: italic;
+    font-style: normal;
     font-weight: 500;
     line-height: 1.25;
     white-space: nowrap;
@@ -1177,9 +1181,9 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str, wm_logo_uri: 
 
   {f'<div class="kicker-pill">{kicker}</div>' if kicker else ''}
   {f'''
-  <svg class="arrow-svg" viewBox="0 0 214 130" fill="none">
-    <path d="M 8 118 Q 52 24 198 40" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
-    <path d="M 172 20 L 204 40 L 178 66" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <svg class="arrow-svg" viewBox="0 0 210 215" fill="none">
+    <path d="M 14 206 Q 16 72 186 48" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+    <path d="M 162 28 L 194 48 L 172 78" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>
   <div class="inset-circle"><img src="{inset_data_uri}" /></div>
   ''' if show_inset else ''}

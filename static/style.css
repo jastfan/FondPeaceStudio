@@ -2322,14 +2322,16 @@ header::after {
 }
 .news-pv-arrow {
   position: absolute;
-  left: 120px; bottom: 16px;
-  width: 62px; height: 38px;
+  left: 130px; bottom: -4px;
+  width: 63px; height: 64px;
+  z-index: 5;
   color: #ffffff;
 }
 .news-pv-inset-wrap {
   position: absolute;
-  right: 22px; bottom: 0;
+  right: 22px; bottom: -24px;
   width: 108px; height: 108px;
+  z-index: 3;
   border-radius: 50%;
   border: 2px solid #ffffff;
   overflow: hidden;
@@ -2338,6 +2340,8 @@ header::after {
 }
 .news-pv-inset-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .news-pv-highlight {
+  position: relative;
+  z-index: 4;
   display: inline-block;
   background: var(--nw-pill-bg, #D81B60);
   color: var(--nw-pill-fg, #ffffff);
@@ -2348,6 +2352,8 @@ header::after {
   margin-bottom: 4px;
 }
 .news-pv-headline {
+  position: relative;
+  z-index: 4;
   color: var(--nw-head-fg, #ffffff);
   font-size: 15.6px;
   font-weight: 800;
@@ -2357,11 +2363,52 @@ header::after {
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
 }
 .news-pv-quote {
+  position: relative;
+  z-index: 4;
   color: var(--nw-quote-fg, #F3F4F6);
   font-size: 8.7px;
-  font-style: italic;
+  font-style: normal;
   font-weight: 500;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+.news-inset-dropzone {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1.5px dashed rgba(148, 163, 184, 0.45);
+  background: rgba(15, 23, 42, 0.55);
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+.news-inset-dropzone:hover,
+.news-inset-dropzone.dragover {
+  border-color: #ec4899;
+  background: rgba(216, 27, 96, 0.14);
+}
+.news-inset-drop-circle {
+  width: 108px;
+  height: 108px;
+  flex: 0 0 108px;
+  border-radius: 50%;
+  border: 2.5px solid #ffffff;
+  overflow: hidden;
+  background: #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+}
+.news-inset-drop-circle img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .theme-falcon_midnight {

@@ -1008,14 +1008,19 @@
               <input type="checkbox" id="news-show-inset-check" checked> Show Circle
             </label>
           </div>
-          <div id="news-inset-gallery" class="news-inset-gallery"></div>
-          <div style="display:flex; gap:8px; margin-top:8px;">
-            <label class="btn-secondary" style="cursor:pointer; flex:1; text-align:center;">
-              🖼️ Upload Custom Photo
-              <input type="file" id="news-inset-file-input" accept="image/*" style="display:none;">
-            </label>
-            <input type="text" id="news-inset-url-input" class="input-styled" placeholder="Or paste image URL..." style="flex:1;">
+          <div id="news-inset-dropzone" class="news-inset-dropzone" title="Click or drag & drop local photo — live exact circle size preview">
+            <div class="news-inset-drop-circle">
+              <img id="news-inset-drop-circle-img" alt="Circle Crop Preview" style="display:none;" />
+              <span id="news-inset-drop-placeholder">Circle Preview</span>
+            </div>
+            <div style="flex:1; min-width:0;">
+              <div style="font-weight:700; font-size:12px; color:#f8fafc;">Drop or Browse Circle Image</div>
+              <div style="font-size:10.5px; color:#94a3b8; margin-top:2px;">Matches exact 9:16 circle crop size. Great if web search finds no match.</div>
+              <input type="text" id="news-inset-url-input" class="input-styled" placeholder="Or paste image URL..." style="margin-top:6px;">
+            </div>
+            <input type="file" id="news-inset-file-input" accept="image/*" style="display:none;">
           </div>
+          <div id="news-inset-gallery" class="news-inset-gallery" style="margin-top:8px;"></div>
         </div>
       </div>
 
@@ -1041,9 +1046,9 @@
             <div class="news-pv-lower">
               <div class="news-pv-inset-row">
                 <span id="news-pv-kicker" class="news-pv-kicker">TRENDING:</span>
-                <svg id="news-pv-arrow" class="news-pv-arrow" viewBox="0 0 214 130" fill="none">
-                  <path d="M 8 118 Q 52 24 198 40" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
-                  <path d="M 172 20 L 204 40 L 178 66" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+                <svg id="news-pv-arrow" class="news-pv-arrow" viewBox="0 0 210 215" fill="none">
+                  <path d="M 14 206 Q 16 72 186 48" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+                  <path d="M 162 28 L 194 48 L 172 78" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
                 <div id="news-pv-inset-wrap" class="news-pv-inset-wrap">
                   <img id="news-pv-inset-img" alt="Circular Inset" />
