@@ -705,12 +705,15 @@ class NewsAnalyzeRequest(BaseModel):
 
 class NewsRenderRequest(BaseModel):
     video_path: str
-    theme_id: str = "falcon_midnight"
+    theme_id: str = "crimson_pulse"
     watermark_text: str = "falconspido.com"
     show_watermark: bool = True
     watermark_pos: str = "top-right"
     watermark_bg_style: str = "theme"
     watermark_logo_url: str = ""
+    watermark_x_pct: Optional[float] = None
+    watermark_y_pct: Optional[float] = None
+    watermark_scale: float = 1.0
     top_banner_text: str = ""
     kicker_text: str = "TRENDING:"
     highlight_headline: str = ""
@@ -720,6 +723,17 @@ class NewsRenderRequest(BaseModel):
     caption_full: str = ""
     inset_image_url: str = ""
     show_inset: bool = True
+    inset_shape: str = "circle"
+    inset_x_pct: Optional[float] = None
+    inset_y_pct: Optional[float] = None
+    inset_size_px: int = 356
+    arrow_style: str = "arc_45"
+    arrow_x_pct: Optional[float] = None
+    arrow_y_pct: Optional[float] = None
+    arrow_rotate: float = 0.0
+    arrow_scale: float = 1.0
+    arrow_flip: bool = False
+    arrow_curve: float = 0.0
     fit_mode: str = "cover"
     sync_to_downloads: bool = False
 

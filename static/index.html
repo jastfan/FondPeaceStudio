@@ -62,11 +62,15 @@
 
   <!-- Top Workspace Tabs + Quick Engine & Desk Surface Switcher (Default: Classic Safe) -->
   <div id="top-mode-bar" class="top-mode-bar">
-    <div class="top-workspace-tabs">
-      <button type="button" id="tab-btn-classic" class="workspace-tab-btn active" data-workspace="classic">📱 Classic Video Studio</button>
-      <button type="button" id="tab-btn-pro" class="workspace-tab-btn" data-workspace="pro-studio">🎬 3D &amp; Pro Formats</button>
-      <button type="button" id="tab-btn-news" class="workspace-tab-btn" data-workspace="news-creator">📰 News &amp; Creator Reel</button>
-      <a id="btn-popout-tab" href="/" target="_blank" class="workspace-tab-link" title="Open active workspace tab in a new browser window">↗ Pop Out</a>
+    <div class="top-workspace-row">
+      <div class="top-workspace-tabs">
+        <button type="button" id="tab-btn-classic" class="workspace-tab-btn active" data-workspace="classic">📱 Classic Video Studio</button>
+        <button type="button" id="tab-btn-pro" class="workspace-tab-btn" data-workspace="pro-studio">🎬 3D &amp; Pro Formats</button>
+        <button type="button" id="tab-btn-news" class="workspace-tab-btn" data-workspace="news-creator">📰 News &amp; Creator Reel</button>
+        <button type="button" id="tab-btn-library" class="workspace-tab-btn" data-workspace="library">📁 Video Library</button>
+        <button type="button" id="tab-btn-showcase" class="workspace-tab-btn" data-workspace="showcase">✨ Caption Showcase</button>
+      </div>
+      <a id="btn-popout-tab" href="/" target="_blank" rel="noopener" class="workspace-tab-link" title="Open active workspace tab in Chrome browser">🌐 Open Tab in Browser ↗</a>
     </div>
     <div class="top-mode-group">
       <span class="top-mode-lbl">🎬 Mode:</span>
@@ -1021,6 +1025,58 @@
             <input type="file" id="news-inset-file-input" accept="image/*" style="display:none;">
           </div>
           <div id="news-inset-gallery" class="news-inset-gallery" style="margin-top:8px;"></div>
+
+          <div class="news-mini-section" style="margin-top:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <label class="control-label" style="margin:0;">🔷 Frame Shape (6 Styles)</label>
+              <span id="news-inset-size-val" style="font-size:10.5px; color:#94a3b8;">356px</span>
+            </div>
+            <div id="news-shape-pills" class="news-pill-row">
+              <button type="button" class="news-mini-pill active" data-shape="circle">⭕ Circle</button>
+              <button type="button" class="news-mini-pill" data-shape="rounded_rect">▢ Rounded</button>
+              <button type="button" class="news-mini-pill" data-shape="square">🟦 Square</button>
+              <button type="button" class="news-mini-pill" data-shape="wide_card">🖼️ Wide 16:9</button>
+              <button type="button" class="news-mini-pill" data-shape="pill">💊 Pill</button>
+              <button type="button" class="news-mini-pill" data-shape="octagon">⬡ Octagon</button>
+            </div>
+            <input type="range" id="news-inset-size-slider" min="200" max="480" value="356" style="width:100%; margin-top:6px;">
+          </div>
+
+          <div class="news-mini-section" style="margin-top:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <label class="control-label" style="margin:0;">🏹 Arrow Style &amp; Curve / Angle</label>
+              <button type="button" id="news-btn-arrow-flip" class="btn-secondary" style="padding:2px 8px; font-size:10.5px;">⇄ Flip</button>
+            </div>
+            <div id="news-arrow-pills" class="news-pill-row">
+              <button type="button" class="news-mini-pill active" data-arrow="arc_45">⤴ 45° Arc</button>
+              <button type="button" class="news-mini-pill" data-arrow="tight_swoosh">↪ Swoosh</button>
+              <button type="button" class="news-mini-pill" data-arrow="straight_clean">↗ Straight</button>
+              <button type="button" class="news-mini-pill" data-arrow="double_curve">〰️ S-Curve</button>
+              <button type="button" class="news-mini-pill" data-arrow="hand_drawn">➰ Loop</button>
+              <button type="button" class="news-mini-pill" data-arrow="dashed_pro">┄ Dashed</button>
+              <button type="button" class="news-mini-pill" data-arrow="none">✕ Off</button>
+            </div>
+            <div class="studio-grid-3" style="margin-top:6px; gap:8px;">
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:10px; color:#94a3b8;">
+                  <span>🌀 Curve / Round</span><span id="news-arrow-curve-val">0</span>
+                </div>
+                <input type="range" id="news-arrow-curve-slider" min="-100" max="100" value="0" style="width:100%;">
+              </div>
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:10px; color:#94a3b8;">
+                  <span>Rotate</span><span id="news-arrow-rot-val">0°</span>
+                </div>
+                <input type="range" id="news-arrow-rot-slider" min="-180" max="180" value="0" style="width:100%;">
+              </div>
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:10px; color:#94a3b8;">
+                  <span>Arrow Size</span><span id="news-arrow-scale-val">100%</span>
+                </div>
+                <input type="range" id="news-arrow-scale-slider" min="60" max="160" value="100" style="width:100%;">
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1036,29 +1092,36 @@
             <video id="news-source-player" class="news-source-video" muted loop playsinline controls></video>
             <div class="news-scrim-bottom"></div>
 
-            <div id="news-pv-watermark" class="news-pv-watermark">
+            <div id="news-pv-watermark" class="news-pv-watermark news-draggable" title="Drag logo/watermark anywhere">
               <img id="news-pv-wm-logo" class="news-pv-wm-logo" alt="Brand Logo" style="display:none;" />
               <span id="news-pv-watermark-text">falconspido.com</span>
             </div>
 
             <div id="news-pv-top-banner" class="news-pv-top-banner" style="display:none;"></div>
 
+            <div id="news-pv-inset-wrap" class="news-pv-inset-wrap news-draggable" title="Drag frame anywhere on video">
+              <img id="news-pv-inset-img" alt="" style="display:none;" />
+              <span id="news-pv-inset-empty" class="news-pv-inset-empty">Drop / Pick Photo</span>
+            </div>
+
+            <svg id="news-pv-arrow" class="news-pv-arrow news-draggable" viewBox="0 0 210 215" fill="none" title="Drag arrow anywhere on video">
+              <path d="M 14 206 Q 16 72 186 48" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+              <path d="M 162 28 L 194 48 L 172 78" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+
             <div class="news-pv-lower">
-              <div class="news-pv-inset-row">
+              <div style="margin-bottom:6px;">
                 <span id="news-pv-kicker" class="news-pv-kicker">TRENDING:</span>
-                <svg id="news-pv-arrow" class="news-pv-arrow" viewBox="0 0 210 215" fill="none">
-                  <path d="M 14 206 Q 16 72 186 48" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
-                  <path d="M 162 28 L 194 48 L 172 78" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <div id="news-pv-inset-wrap" class="news-pv-inset-wrap">
-                  <img id="news-pv-inset-img" alt="Circular Inset" />
-                </div>
               </div>
               <div id="news-pv-highlight" class="news-pv-highlight">Story Highlight Headline</div>
               <div id="news-pv-headline" class="news-pv-headline">Clear, high-contrast creator commentary title goes here</div>
               <div id="news-pv-quote" class="news-pv-quote">"Researched takeaway quote &amp; key fact"</div>
             </div>
           </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; font-size:11px; color:#94a3b8;">
+          <span>🖱️ Drag Logo, Frame &amp; Arrow directly on preview</span>
+          <button type="button" id="news-btn-reset-layout" class="btn-secondary" style="padding:3px 9px; font-size:11px;">↺ Reset Positions</button>
         </div>
       </div>
 
@@ -1108,6 +1171,12 @@
                 <input type="file" id="news-wm-logo-file" accept="image/*" style="display:none;">
               </div>
             </div>
+          </div>
+          <div style="margin-top:8px;">
+            <div style="display:flex; justify-content:space-between; font-size:10.5px; color:#94a3b8;">
+              <span>🔍 Logo / Watermark Size</span><span id="news-wm-scale-val">100%</span>
+            </div>
+            <input type="range" id="news-wm-scale-slider" min="50" max="240" value="100" style="width:100%;">
           </div>
         </div>
 
@@ -1171,6 +1240,36 @@
         </div>
       </div>
     </div>
+  </section>
+
+  <!-- TAB 4: Exported Video Library (/#library) -->
+  <section id="library-studio-view" class="news-studio-view" style="display: none;">
+    <div class="news-topbar">
+      <div>
+        <h2>📁 Exported Video Library</h2>
+        <p>Sabhi rendered 9:16 Reels, News Commentary Videos, aur paired captions ek jagah dekhein — play karein, copy karein, download karein, ya News Reel me remix karein.</p>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <button type="button" id="library-btn-refresh" class="btn-secondary">🔄 Refresh Library</button>
+        <button type="button" id="library-btn-back-classic" class="btn-secondary">← Classic Studio</button>
+      </div>
+    </div>
+    <div id="library-videos-grid" class="library-videos-grid"></div>
+  </section>
+
+  <!-- TAB 5: CapCut 2026 Viral Caption Showcase (/#showcase) -->
+  <section id="showcase-studio-view" class="news-studio-view" style="display: none;">
+    <div class="news-topbar">
+      <div>
+        <h2>✨ CapCut 2026 Viral Caption &amp; Style Showcase</h2>
+        <p>Live reference gallery of all broadcast typography, kinetic caption styles, and card treatments.</p>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <a href="/caption-showcase" target="_blank" rel="noopener" class="btn-primary" style="text-decoration:none;">🌐 Fullscreen in Browser ↗</a>
+        <button type="button" id="showcase-btn-back-classic" class="btn-secondary">← Classic Studio</button>
+      </div>
+    </div>
+    <iframe id="showcase-iframe" class="showcase-iframe" title="Caption Showcase"></iframe>
   </section>
 
   <!-- Mobile Bottom App Navigation Bar (Active on Mobile & Small Tablets) -->

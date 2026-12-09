@@ -13,7 +13,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-Web_%26_API-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![Whisper](https://img.shields.io/badge/Whisper-Word_Sync-74AA9C?style=for-the-badge&logo=openai&logoColor=white)](https://github.com/openai/whisper)
 
-[Pro Output Gallery](#-real-pro-video-outputs) • [Studio UI](#-studio-interface) • [Connect Any AI](#-use-with-claude-grok-chatgpt--gemini) • [Quickstart](#-2-minute-setup) • [Batch & API](#-daily-automation--api)
+[Clone & Remix Videos](#-clone--remix-any-video--earn) • [Pro Output Gallery](#-real-pro-video-outputs) • [Studio UI](#-studio-interface) • [Connect Any AI](#-use-with-claude-grok-chatgpt--gemini) • [Quickstart](#-2-minute-setup) • [Batch & API](#-daily-automation--api)
 
 </div>
 
@@ -21,10 +21,61 @@
 
 ## Why Creators & Page Builders Use This
 
-* **Daily Content Without Subscriptions:** Render broadcast-ready `1080×1920` videos locally for free — built for faceless theme pages, creator channels, affiliate pages, and product launches.
+* **Clone / Remix Any Video & Earn Daily:** Pick or upload *any* viral Reel, Short, or clip — auto-research the story from Whisper audio + Wikipedia/Web, add broadcast commentary overlays, custom logo/watermark, and export `1080×1920` monetizable Reels in seconds.
+* **Daily Content Without Subscriptions:** Render broadcast-ready `1080×1920` videos locally for free — built for faceless theme pages, news/commentary pages, affiliate pages, and product launches.
+* **5 Integrated Studio Tabs:** Switch seamlessly between **Classic Video Studio**, **3D & Pro Formats**, **News & Creator Reel**, **Video Library**, and **Caption Showcase** — or click **Open Tab in Browser ↗** anytime.
 * **Use Any AI You Already Have:** Generate your script in **Claude, Grok, ChatGPT, or Gemini**, paste it straight into the Studio (or call `POST /api/render`), and get an edited MP4 + voiceover + captions + hashtags.
 * **Free Neural Voiceover Included:** Built-in **Edge-TTS fallback** works with zero API keys, alongside optional **DeepMind Studio TTS** or local **VoiceStudio (`:3900`)**.
 * **Studio Editing Automated:** Whisper word-level karaoke captions, `-14.5 LUFS` audio mastering, ducked background music, SFX hits, animated mascots, and `0.00s` OpenCV A/V sync.
+
+---
+
+## 🔥 Clone / Remix Any Video & Earn (News & Creator Reel Studio)
+
+Turn **any existing video** into your own branded, high-retention commentary Reel ready for Instagram Reels, YouTube Shorts, and monetized theme pages:
+
+1. **Pick or Upload Any Video:** Select from `Downloads` / `Output` or drag & drop any MP4/MOV (`9:16 Cover` or `Blur Fit`).
+2. **1-Click Web Research or Keep Exact Text:** Leave text blank to auto-transcribe via Whisper and research live facts + verified entity cutout photos, or paste your own caption.
+3. **Drag, Shape & Curve Everything Live on Preview:**
+   - **6 Frame Shapes:** `Circle`, `Rounded`, `Square`, `Wide 16:9`, `Pill`, and `Octagon` — aligned `1px` above your highlight bar or dragged anywhere on the video with your mouse.
+   - **6 Arrow Styles + Live Curve/Round Slider:** Pick `45° Arc`, `Swoosh`, `Straight`, `S-Curve`, `Loop`, or `Dashed` — bend/round any arrow manually, rotate, flip, scale, and drag anywhere.
+   - **Custom Brand Logo & Watermark:** Upload PNG/SVG logo, change pill background/color, resize (`50%–240%`), and drag anywhere on the canvas.
+4. **Export `1080×1920` HD MP4 + Full Attribution Caption:** Bit-exact audio copy, Gaussian-feathered bottom scrim, 6 original broadcast themes, and ready-to-paste 3-paragraph story + credit + `Section 52(1)(b)` fair-dealing disclaimer.
+
+<div align="center">
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <b>Crimson Breaking Theme</b><br/><br/>
+      <img src="assets/demo_news_crimson.jpg" width="210" alt="News Creator Crimson Breaking 1080x1920 Output" /><br/>
+      <sub><code>crimson_pulse</code> • Auto Research + Inset</sub>
+    </td>
+    <td align="center" width="33%">
+      <b>Falcon Midnight Theme</b><br/><br/>
+      <img src="assets/demo_news_midnight.jpg" width="210" alt="News Creator Falcon Midnight 1080x1920 Output" /><br/>
+      <sub><code>falcon_midnight</code> • 1px Aligned Cutout</sub>
+    </td>
+    <td align="center" width="33%">
+      <b>Emerald Studio Theme</b><br/><br/>
+      <img src="assets/demo_news_emerald.jpg" width="210" alt="News Creator Emerald Studio 1080x1920 Output" /><br/>
+      <sub><code>emerald_desk</code> • Broadcast Stack</sub>
+    </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <b>5-Tab Studio + Live News &amp; Creator Reel Workspace</b><br/><br/>
+      <img src="assets/news_creator_studio_ui.png" alt="5-Tab Studio and Live 9:16 News Creator Workspace" width="100%" />
+    </td>
+    <td width="50%" align="center">
+      <b>Interactive Drag, 6 Shapes &amp; Bendable Arrow Controls</b><br/><br/>
+      <img src="assets/news_creator_drag_shapes.png" alt="Live Draggable Logo, Octagon Shape, and Curved Arrow Controls" width="100%" />
+    </td>
+  </tr>
+</table>
+</div>
 
 ---
 

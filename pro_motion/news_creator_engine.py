@@ -923,6 +923,97 @@ def analyze_news_creator_source(
     }
 
 
+def _get_inset_shape_geometry(shape: str, base_size: int) -> Tuple[int, int, str]:
+    """Returns (width_px, height_px, css_rules) for supported inset frame shapes."""
+    sz = max(180, min(520, int(base_size or 356)))
+    s = (shape or "circle").strip().lower()
+    if s == "rounded_rect":
+        return sz, sz, "border-radius: 28px;"
+    if s == "square":
+        return sz, sz, "border-radius: 10px;"
+    if s == "wide_card":
+        return int(round(sz * 1.24)), int(round(sz * 0.78)), "border-radius: 22px;"
+    if s == "pill":
+        return int(round(sz * 0.78)), int(round(sz * 1.12)), "border-radius: 999px;"
+    if s == "octagon":
+        poly = "polygon(24% 0%, 76% 0%, 100% 24%, 100% 76%, 76% 100%, 24% 100%, 0% 76%, 0% 24%)"
+        return sz, sz, f"border: none; padding: 6px; background: #FFFFFF; clip-path: {poly};"
+    return sz, sz, "border-radius: 50%;"
+
+
+def _compute_arrowhead_paths(x2: float, y2: float, dx: float, dy: float, stroke_color: str, stroke_width: int = 8) -> str:
+    """Computes crisp chevron arrowhead lines aligned with the final tangent vector (dx, dy)."""
+    import math
+    mag = math.hypot(dx, dy) or 1.0
+    ux, uy = dx / mag, dy / mag
+    px, py = -uy, ux
+    head_len = 32.0
+    wing = 22.0
+    lx = x2 - ux * head_len + px * wing
+    ly = y2 - uy * head_len + py * wing
+    rx = x2 - ux * head_len - px * wing
+    ry = y2 - uy * head_len - py * wing
+    return (
+        f'<path d="M {lx:.1f} {ly:.1f} L {x2:.1f} {y2:.1f} L {rx:.1f} {ry:.1f}" '
+        f'stroke="{stroke_color}" stroke-width="{stroke_width}" stroke-linecap="round" stroke-linejoin="round"/>'
+    )
+
+
+def _build_arrow_svg_markup(style: str, stroke_color: str = "#FFFFFF", curve: float = 0.0) -> str:
+    """Returns clean SVG path markup for 6 selectable arrow styles with manual curve/bend adjustment (-100..100)."""
+    st = (style or "arc_45").strip().lower()
+    if st == "none":
+        return ""
+    cv = max(-100.0, min(100.0, float(curve or 0.0)))
+    bend = cv * 1.35
+
+    if st == "straight_clean":
+        x1, y1, x2, y2 = 18.0, 190.0, 188.0, 44.0
+        if abs(cv) < 1.5:
+            head = _compute_arrowhead_paths(x2, y2, x2 - x1, y2 - y1, stroke_color, 9)
+            return f'<path d="M {x1:.1f} {y1:.1f} L {x2:.1f} {y2:.1f}" stroke="{stroke_color}" stroke-width="9" stroke-linecap="round"/>{head}'
+        cx = 103.0 - bend * 0.75
+        cy = 117.0 - bend * 0.85
+        head = _compute_arrowhead_paths(x2, y2, x2 - cx, y2 - cy, stroke_color, 9)
+        return f'<path d="M {x1:.1f} {y1:.1f} Q {cx:.1f} {cy:.1f} {x2:.1f} {y2:.1f}" stroke="{stroke_color}" stroke-width="9" stroke-linecap="round"/>{head}'
+
+    if st == "tight_swoosh":
+        x1, y1, x2, y2 = 16.0, 196.0, 192.0, 52.0
+        c1x, c1y = 18.0 - bend * 0.35, 110.0 - bend * 0.5
+        c2x, c2y = 92.0 - bend * 0.45, 40.0 - bend * 0.65
+        head = _compute_arrowhead_paths(x2, y2, x2 - c2x, y2 - c2y, stroke_color, 9)
+        return f'<path d="M {x1:.1f} {y1:.1f} C {c1x:.1f} {c1y:.1f} {c2x:.1f} {c2y:.1f} {x2:.1f} {y2:.1f}" stroke="{stroke_color}" stroke-width="9" stroke-linecap="round"/>{head}'
+
+    if st == "double_curve":
+        x1, y1, x2, y2 = 12.0, 198.0, 192.0, 48.0
+        c1x, c1y = 70.0 + bend * 0.4, 202.0 + bend * 0.35
+        c2x, c2y = 104.0 - bend * 0.55, 68.0 - bend * 0.6
+        head = _compute_arrowhead_paths(x2, y2, x2 - c2x, y2 - c2y, stroke_color, 8)
+        return f'<path d="M {x1:.1f} {y1:.1f} C {c1x:.1f} {c1y:.1f} {c2x:.1f} {c2y:.1f} {x2:.1f} {y2:.1f}" stroke="{stroke_color}" stroke-width="8" stroke-linecap="round"/>{head}'
+
+    if st == "hand_drawn":
+        x1, y1, x2, y2 = 16.0, 196.0, 190.0, 48.0
+        cx, cy = 68.0 - bend * 0.45, 42.0 - bend * 0.45
+        head = _compute_arrowhead_paths(x2, y2, x2 - cx, y2 - cy, stroke_color, 8)
+        return (
+            f'<path d="M {x1:.1f} {y1:.1f} Q {28.0 - bend * 0.15:.1f} {118.0 - bend * 0.15:.1f} 82 126 '
+            f'Q 48 156 54 110 Q {cx:.1f} {cy:.1f} {x2:.1f} {y2:.1f}" '
+            f'stroke="{stroke_color}" stroke-width="8" stroke-linecap="round"/>{head}'
+        )
+
+    if st == "dashed_pro":
+        x1, y1, x2, y2 = 16.0, 196.0, 186.0, 48.0
+        cx, cy = 22.0 - bend * 0.65, 70.0 - bend * 0.65
+        head = _compute_arrowhead_paths(x2, y2, x2 - cx, y2 - cy, stroke_color, 8)
+        return f'<path d="M {x1:.1f} {y1:.1f} Q {cx:.1f} {cy:.1f} {x2:.1f} {y2:.1f}" stroke="{stroke_color}" stroke-width="8" stroke-dasharray="16 14" stroke-linecap="round"/>{head}'
+
+    # Default: arc_45
+    x1, y1, x2, y2 = 14.0, 206.0, 186.0, 48.0
+    cx, cy = 16.0 - bend * 0.65, 72.0 - bend * 0.65
+    head = _compute_arrowhead_paths(x2, y2, x2 - cx, y2 - cy, stroke_color, 8)
+    return f'<path d="M {x1:.1f} {y1:.1f} Q {cx:.1f} {cy:.1f} {x2:.1f} {y2:.1f}" stroke="{stroke_color}" stroke-width="8" stroke-linecap="round"/>{head}'
+
+
 def _resolve_watermark_style(theme: Dict[str, str], bg_style: str) -> Tuple[str, str, str]:
     """Resolves clean broadcast watermark badge (background, border, foreground)."""
     s = (bg_style or "theme").strip()
@@ -951,6 +1042,15 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str, wm_logo_uri: 
     wm_pos = (spec.get("watermark_pos") or "top-right").strip()
     wm_bg, wm_border, wm_fg = _resolve_watermark_style(theme, spec.get("watermark_bg_style") or "theme")
     wm_transparent = wm_bg == "transparent"
+    wm_scale = max(0.5, min(2.4, float(spec.get("watermark_scale") or 1.0)))
+    wm_x_pct = spec.get("watermark_x_pct")
+    wm_y_pct = spec.get("watermark_y_pct")
+    if wm_x_pct is not None and wm_y_pct is not None:
+        wm_pos_css = f"left: {max(-4.0, min(94.0, float(wm_x_pct))):.2f}%; top: {max(0.0, min(94.0, float(wm_y_pct))):.2f}%; transform: scale({wm_scale:.3f}); transform-origin: top left;"
+    elif wm_pos == "top-left":
+        wm_pos_css = f"top: 76px; left: 60px; transform: scale({wm_scale:.3f}); transform-origin: top left;"
+    else:
+        wm_pos_css = f"top: 76px; right: 60px; transform: scale({wm_scale:.3f}); transform-origin: top right;"
 
     top_banner = html.escape((spec.get("top_banner_text") or "").strip())
     kicker = html.escape((spec.get("kicker_text") or "BREAKING:").strip())
@@ -958,7 +1058,28 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str, wm_logo_uri: 
     main_txt = html.escape((spec.get("main_headline") or "").strip())
     quote_txt = html.escape((spec.get("sub_quote") or "").strip())
 
+    inset_shape = (spec.get("inset_shape") or "circle").strip().lower()
     show_inset = bool(spec.get("show_inset", True)) and bool(inset_data_uri)
+    in_w, in_h, in_shape_css = _get_inset_shape_geometry(inset_shape, spec.get("inset_size_px") or 356)
+    in_x_pct = spec.get("inset_x_pct")
+    in_y_pct = spec.get("inset_y_pct")
+    if in_x_pct is not None and in_y_pct is not None:
+        in_pos_css = f"left: {max(-4.0, min(94.0, float(in_x_pct))):.2f}%; top: {max(0.0, min(94.0, float(in_y_pct))):.2f}%;"
+    else:
+        # Default: aligned cleanly right above Line 2 (highlight-pill at top=1318px, only 1px gap above)
+        default_x = round((1080 - 82 - in_w) / 1080 * 100, 2)
+        default_y = round((1317 - in_h) / 1920 * 100, 2)
+        in_pos_css = f"left: {default_x}%; top: {default_y}%;"
+
+    arrow_style = (spec.get("arrow_style") or "arc_45").strip().lower()
+    arrow_curve = float(spec.get("arrow_curve") or 0.0)
+    arrow_paths = _build_arrow_svg_markup(arrow_style, "#FFFFFF", curve=arrow_curve)
+    arr_x_pct = max(-4.0, min(94.0, float(spec.get("arrow_x_pct")))) if spec.get("arrow_x_pct") is not None else 40.74
+    arr_y_pct = max(0.0, min(94.0, float(spec.get("arrow_y_pct")))) if spec.get("arrow_y_pct") is not None else 57.81
+    arr_rot = float(spec.get("arrow_rotate") or 0.0)
+    arr_scale = max(0.5, min(2.0, float(spec.get("arrow_scale") or 1.0)))
+    arr_flip_x = -1 if spec.get("arrow_flip") else 1
+    arr_tx_css = f"transform: scaleX({arr_flip_x}) rotate({arr_rot:.1f}deg) scale({arr_scale:.3f}); transform-origin: center center;"
 
     font_black = (
         (FONTS_DIR / "Poppins-Black.ttf").as_uri()
@@ -1027,8 +1148,8 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str, wm_logo_uri: 
   }}
   .watermark {{
     position: absolute;
-    {"top: 76px; left: 60px;" if wm_pos == "top-left" else "top: 76px; right: 60px;"}
-    z-index: 12;
+    {wm_pos_css}
+    z-index: 14;
     display: inline-flex;
     align-items: center;
     gap: 12px;
@@ -1041,13 +1162,14 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str, wm_logo_uri: 
     font-size: 38px;
     font-weight: 800;
     letter-spacing: -0.2px;
+    white-space: nowrap;
     box-shadow: {"none" if wm_transparent else "0 10px 26px rgba(0,0,0,0.48)"};
     text-shadow: {"0 2px 10px rgba(0,0,0,0.75)" if wm_transparent else "none"};
   }}
   .wm-logo {{
-    height: 44px;
+    height: {"56px" if not watermark else "44px"};
     width: auto;
-    max-width: 140px;
+    max-width: {"240px" if not watermark else "160px"};
     object-fit: contain;
     border-radius: 6px;
     display: block;
@@ -1093,25 +1215,25 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str, wm_logo_uri: 
   }}
   .arrow-svg {{
     position: absolute;
-    left: 440px;
-    top: 1110px;
+    left: {arr_x_pct:.2f}%;
+    top: {arr_y_pct:.2f}%;
     width: 210px;
     height: 215px;
     z-index: 13;
     overflow: visible;
+    {arr_tx_css}
     filter: drop-shadow(0 4px 10px rgba(0,0,0,0.75));
   }}
   .inset-circle {{
     position: absolute;
-    right: 82px;
-    top: 942px;
-    width: 356px;
-    height: 356px;
+    {in_pos_css}
+    width: {in_w}px;
+    height: {in_h}px;
     z-index: 11;
-    border-radius: 50%;
     border: 6px solid #FFFFFF;
+    {in_shape_css}
     overflow: hidden;
-    background: #0f172a;
+    background: {"#FFFFFF" if inset_shape == "octagon" else "#0f172a"};
     box-shadow: 0 14px 32px rgba(0,0,0,0.58);
   }}
   .inset-circle img {{
@@ -1119,6 +1241,7 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str, wm_logo_uri: 
     height: 100%;
     object-fit: cover;
     display: block;
+    {"clip-path: polygon(24% 0%, 76% 0%, 100% 24%, 100% 76%, 76% 100%, 24% 100%, 0% 76%, 0% 24%);" if inset_shape == "octagon" else ""}
   }}
   .highlight-pill {{
     position: absolute;
@@ -1180,13 +1303,8 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str, wm_logo_uri: 
   {f'<div class="top-banner"><div class="top-banner-pill">{top_banner}</div></div>' if top_banner else ''}
 
   {f'<div class="kicker-pill">{kicker}</div>' if kicker else ''}
-  {f'''
-  <svg class="arrow-svg" viewBox="0 0 210 215" fill="none">
-    <path d="M 14 206 Q 16 72 186 48" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
-    <path d="M 162 28 L 194 48 L 172 78" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-  </svg>
-  <div class="inset-circle"><img src="{inset_data_uri}" /></div>
-  ''' if show_inset else ''}
+  {f'''<svg class="arrow-svg" viewBox="0 0 210 215" fill="none">{arrow_paths}</svg>''' if (show_inset and arrow_paths) else ''}
+  {f'<div class="inset-circle"><img src="{inset_data_uri}" /></div>' if show_inset else ''}
   {f'<div class="highlight-pill">{highlight_txt}</div>' if highlight_txt else ''}
   {f'<div class="main-headline">{main_txt}</div>' if main_txt else ''}
   {f'<div class="sub-quote">{quote_txt}</div>' if quote_txt else ''}
