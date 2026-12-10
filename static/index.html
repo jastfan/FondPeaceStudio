@@ -973,9 +973,28 @@
         </div>
 
         <div class="control-group" style="border:1px solid rgba(56,189,248,0.28); background:rgba(56,189,248,0.06); padding:10px; border-radius:10px;">
-          <label class="control-label">🔗 Generate / Research from GitHub Repo, Website or URL</label>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+            <label class="control-label" style="margin:0;">🔗 Generate / Research from URL, Repo or Trending</label>
+            <button type="button" id="news-btn-uiux18" class="brand-preset-btn" style="padding:3px 7px; font-size:10.5px;"
+              title="Load All 18 UI/UX Design Tower Pack">🏢 18 UI/UX Pack</button>
+          </div>
+
+          <div style="display:flex; gap:6px; margin-bottom:7px; align-items:center;">
+            <select id="news-trending-source" class="select-styled" style="width:105px; font-size:11.5px; padding:6px 8px;" title="Pick Trending Feed Source">
+              <option value="github" selected>🔥 GitHub</option>
+              <option value="huggingface">🤗 HF AI</option>
+              <option value="hackernews">🟧 HN</option>
+              <option value="reddit">🤖 Reddit</option>
+            </select>
+            <select id="news-trending-select" class="select-styled" style="flex:1; font-size:11.5px; padding:6px 8px;" title="Pick any live trending repo, AI model, or HN/Reddit launch">
+              <option value="">🔥 Pick from Trending Hub...</option>
+            </select>
+            <button type="button" id="news-btn-refresh-trending" class="btn-secondary" style="padding:6px 9px; font-size:11.5px;" title="Refresh Trending Feed">🔄</button>
+          </div>
+
           <input type="text" id="news-url-input" class="input-styled"
             placeholder="GitHub URL/owner-repo OR Website URL (e.g. falconspido.com)">
+
           <div style="display:flex; gap:6px; margin-top:7px;">
             <select id="news-url-engine" class="select-styled" style="flex:1;" title="Engine used to generate base reel from URL">
               <option value="classic">🖥️ Classic Default</option>
@@ -996,9 +1015,101 @@
               <option value="hinglish">🇮🇳 Hinglish</option>
             </select>
           </div>
-          <div style="display:flex; gap:6px; margin-top:7px; flex-wrap:wrap;">
+
+          <details open style="margin-top:8px; border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:8px; background:rgba(15,23,42,0.42);">
+            <summary style="cursor:pointer; font-size:11.5px; font-weight:700; color:#bae6fd; user-select:none;">🎙️ Voice (Awaj), Mascot, FX, Caption &amp; Spoken Script Settings</summary>
+            <div class="studio-grid-2" style="margin-top:8px; gap:6px;">
+              <div>
+                <label class="control-label" style="font-size:10.5px;">🎙️ DeepMind Voice (Awaj)</label>
+                <select id="news-url-voice" class="select-styled" style="font-size:11.5px;"></select>
+              </div>
+              <div>
+                <label class="control-label" style="font-size:10.5px;">🎭 Emotion &amp; Cadence</label>
+                <select id="news-url-emotion" class="select-styled" style="font-size:11.5px;"></select>
+              </div>
+            </div>
+            <div class="studio-grid-2" style="margin-top:6px; gap:6px;">
+              <div>
+                <label class="control-label" style="font-size:10.5px;">🤖 Character Mascot</label>
+                <select id="news-url-mascot" class="select-styled" style="font-size:11.5px;"></select>
+              </div>
+              <div>
+                <label class="control-label" style="font-size:10.5px;">🎬 Camera &amp; Film FX</label>
+                <select id="news-url-fx" class="select-styled" style="font-size:11.5px;"></select>
+              </div>
+            </div>
+            <div class="studio-grid-2" style="margin-top:6px; gap:6px;">
+              <div>
+                <label class="control-label" style="font-size:10.5px;">🎨 Desk / BG Theme</label>
+                <select id="news-url-bg" class="select-styled" style="font-size:11.5px;"></select>
+              </div>
+              <div>
+                <label class="control-label" style="font-size:10.5px;">💬 Base Video Captions</label>
+                <select id="news-url-capstyle" class="select-styled" style="font-size:11.5px;"></select>
+              </div>
+            </div>
+            <div class="studio-grid-2" style="margin-top:6px; gap:6px;">
+              <div>
+                <label class="control-label" style="font-size:10.5px;">⚡ Cut Pacing</label>
+                <select id="news-url-cutpace" class="select-styled" style="font-size:11.5px;">
+                  <option value="balanced" selected>🎬 Visual-First (Balanced)</option>
+                  <option value="rapid">⚡ Rapid 2s Cuts + Zoom</option>
+                  <option value="cinema">🎥 Slow Cinema Flow</option>
+                </select>
+              </div>
+              <div>
+                <label class="control-label" style="font-size:10.5px;">📐 Aspect Ratio</label>
+                <select id="news-url-ratio" class="select-styled" style="font-size:11.5px;">
+                  <option value="9:16" selected>📱 9:16 Shorts / Reels</option>
+                  <option value="1:1">⬜ 1:1 Square Post</option>
+                </select>
+              </div>
+            </div>
+            <div style="margin-top:6px;">
+              <div style="display:flex; justify-content:space-between; font-size:10.5px; color:var(--text-muted);">
+                <span>📜 Reading Scroll Velocity</span><span id="news-url-scroll-val">28 px/s</span>
+              </div>
+              <input type="range" id="news-url-scroll" class="slider-styled" min="15" max="60" value="28" step="1" style="width:100%;">
+            </div>
+            <div class="studio-grid-2" style="margin-top:6px; gap:6px;">
+              <div>
+                <label class="control-label" style="font-size:10.5px;">🎯 Script Goal</label>
+                <select id="news-url-script-mode" class="select-styled" style="font-size:11.5px;">
+                  <option value="repo" selected>🔥 Repo Viral + Comment</option>
+                  <option value="promo">🌐 Website Traffic &amp; Promo</option>
+                </select>
+              </div>
+              <div>
+                <label class="control-label" style="font-size:10.5px;">🌐 CTA Site</label>
+                <input type="text" id="news-url-promo-url" class="input-styled" value="falconspido.com" placeholder="falconspido.com" style="font-size:11.5px; padding:6px 8px;">
+              </div>
+            </div>
+            <div style="margin-top:7px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <label class="control-label" style="margin:0; font-size:10.5px;">📝 Spoken Voiceover Script (Optional Edit)</label>
+                <button type="button" id="news-btn-url-script" class="btn-secondary" style="padding:2px 8px; font-size:10.5px;" title="Generate spoken AI script for this URL before rendering">✨ Generate Script</button>
+              </div>
+              <textarea id="news-url-script" class="textarea-styled" rows="3" style="font-size:11.5px;" placeholder="Optional: click ✨ Generate Script or write your own spoken AI voiceover script..."></textarea>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:7px; font-size:11px; color:var(--text-muted);">
+              <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+                <input type="checkbox" id="news-url-audiofx" checked>
+                <span>🔊 Stereo SFX + Beat</span>
+              </label>
+              <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+                <input type="checkbox" id="news-url-enhance" checked>
+                <span>✂️ Auto Cutout + 2x</span>
+              </label>
+              <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+                <input type="checkbox" id="news-url-syncdl">
+                <span>📥 Copy Base to Downloads</span>
+              </label>
+            </div>
+          </details>
+
+          <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">
             <button type="button" id="news-btn-url-render" class="btn-primary" style="flex:1; min-width:150px;"
-              title="Research link + Generate base video in one step and auto-load here with News overlays">🚀 Generate Video + Auto-Fill</button>
+              title="Research link + Generate base video with full voice & visual engine and auto-load here">🚀 Generate Video + Auto-Fill</button>
             <button type="button" id="news-btn-url-research" class="btn-secondary"
               title="Only fetch GitHub/Website info & photos into overlays without rendering base video">🔍 Research Only</button>
           </div>
@@ -1253,6 +1364,29 @@
             <button type="button" id="news-btn-copy-caption" class="btn-secondary" style="padding:4px 9px; font-size:11px;">📋 Copy Caption</button>
           </div>
           <textarea id="news-caption-textarea" class="textarea-styled" rows="8" placeholder="3-paragraph story, 🎥: credit, hashtags, [keywords] & Indian Copyright Act Section 52(1)(b) disclaimer..."></textarea>
+        </div>
+
+        <div class="control-group" style="border:1px solid rgba(255,255,255,0.09); border-radius:10px; padding:10px; background:rgba(15,23,42,0.45);">
+          <label class="control-label">🎙️ HD Reel Audio / AI Voiceover (Awaj)</label>
+          <select id="news-reel-voice-mode" class="select-styled">
+            <option value="keep_original" selected>🔊 Keep Source Video Audio (Default)</option>
+            <option value="add_ai_replace">🎙️ Replace Video Audio with AI Voiceover</option>
+            <option value="add_ai_mix">🎧 Mix AI Voiceover + Low Original Audio</option>
+          </select>
+          <div id="news-reel-voice-opts" style="display:none; margin-top:8px;">
+            <div class="studio-grid-2" style="gap:6px;">
+              <div>
+                <label class="control-label" style="font-size:10.5px;">🎙️ Voice Actor</label>
+                <select id="news-reel-voice" class="select-styled" style="font-size:11.5px;"></select>
+              </div>
+              <div>
+                <label class="control-label" style="font-size:10.5px;">🎭 Emotion</label>
+                <select id="news-reel-emotion" class="select-styled" style="font-size:11.5px;"></select>
+              </div>
+            </div>
+            <label class="control-label" style="margin-top:6px; font-size:10.5px;">🗣️ AI Spoken Text for News Reel (Blank = auto uses Headline + Quote / URL Script)</label>
+            <textarea id="news-reel-vo-text" class="textarea-styled" rows="2" style="font-size:11.5px;" placeholder="Optional custom narration for HD Reel export..."></textarea>
+          </div>
         </div>
 
         <label style="display:flex; align-items:center; gap:8px; font-size:11.5px; color:var(--text-muted); margin-bottom:8px; cursor:pointer;">

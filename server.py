@@ -755,6 +755,10 @@ class NewsRenderRequest(BaseModel):
     arrow_curve: float = 0.0
     fit_mode: str = "cover"
     sync_to_downloads: bool = False
+    voice_mode: str = "keep_original"
+    voice_name: str = "Puck"
+    emotion_style: str = "high-energy viral storytelling"
+    voiceover_text: str = ""
 
 
 def _is_allowed_local_video(p: Optional[Path]) -> bool:

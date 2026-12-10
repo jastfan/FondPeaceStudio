@@ -3649,6 +3649,183 @@ if (btnCopyLanUrl) {
   const urlInp = document.getElementById('news-url-input');
   const urlEngineSel = document.getElementById('news-url-engine');
   const urlLangSel = document.getElementById('news-url-lang');
+  const urlVoiceSel = document.getElementById('news-url-voice');
+  const urlEmotionSel = document.getElementById('news-url-emotion');
+  const urlMascotSel = document.getElementById('news-url-mascot');
+  const urlFxSel = document.getElementById('news-url-fx');
+  const urlBgSel = document.getElementById('news-url-bg');
+  const urlCapStyleSel = document.getElementById('news-url-capstyle');
+  const urlCutPaceSel = document.getElementById('news-url-cutpace');
+  const urlRatioSel = document.getElementById('news-url-ratio');
+  const urlScrollInp = document.getElementById('news-url-scroll');
+  const urlScrollVal = document.getElementById('news-url-scroll-val');
+  const urlScriptModeSel = document.getElementById('news-url-script-mode');
+  const urlPromoInp = document.getElementById('news-url-promo-url');
+  const urlScriptInp = document.getElementById('news-url-script');
+  const btnUrlScript = document.getElementById('news-btn-url-script');
+  const urlAudioFxChk = document.getElementById('news-url-audiofx');
+  const urlEnhanceChk = document.getElementById('news-url-enhance');
+  const urlSyncDlChk = document.getElementById('news-url-syncdl');
+
+  const newsTrendSourceSel = document.getElementById('news-trending-source');
+  const newsTrendSel = document.getElementById('news-trending-select');
+  const btnRefreshNewsTrend = document.getElementById('news-btn-refresh-trending');
+  const btnNewsUiux18 = document.getElementById('news-btn-uiux18');
+
+  const reelVoiceModeSel = document.getElementById('news-reel-voice-mode');
+  const reelVoiceOpts = document.getElementById('news-reel-voice-opts');
+  const reelVoiceSel = document.getElementById('news-reel-voice');
+  const reelEmotionSel = document.getElementById('news-reel-emotion');
+  const reelVoTextInp = document.getElementById('news-reel-vo-text');
+
+  // Sync all Voice, Emotion, Mascot, FX, BG & Caption options directly from Tab 1 controls
+  cloneSelectOptions(selectVoice, urlVoiceSel);
+  cloneSelectOptions(selectEmotion, urlEmotionSel);
+  cloneSelectOptions(selectMascotMode, urlMascotSel);
+  cloneSelectOptions(selectFxPreset, urlFxSel);
+  cloneSelectOptions(selectBgTheme, urlBgSel);
+  cloneSelectOptions(selectCaptionStyle, urlCapStyleSel);
+  cloneSelectOptions(selectVoice, reelVoiceSel);
+  cloneSelectOptions(selectEmotion, reelEmotionSel);
+
+  if (urlVoiceSel && reelVoiceSel) {
+    urlVoiceSel.addEventListener('change', () => { reelVoiceSel.value = urlVoiceSel.value; });
+    reelVoiceSel.addEventListener('change', () => { urlVoiceSel.value = reelVoiceSel.value; });
+  }
+  if (urlEmotionSel && reelEmotionSel) {
+    urlEmotionSel.addEventListener('change', () => { reelEmotionSel.value = urlEmotionSel.value; });
+    reelEmotionSel.addEventListener('change', () => { urlEmotionSel.value = reelEmotionSel.value; });
+  }
+  if (urlScrollInp && urlScrollVal) {
+    urlScrollInp.addEventListener('input', () => {
+      urlScrollVal.textContent = `${urlScrollInp.value} px/s`;
+    });
+  }
+  if (reelVoiceModeSel && reelVoiceOpts) {
+    reelVoiceModeSel.addEventListener('change', () => {
+      reelVoiceOpts.style.display = reelVoiceModeSel.value === 'keep_original' ? 'none' : 'block';
+    });
+  }
+
+  function populateNewsTrendingSelect(list) {
+    if (!newsTrendSel) return;
+    newsTrendSel.innerHTML = '<option value="">🔥 Pick from Trending Hub...</option>';
+    (list || []).forEach((item, idx) => {
+      const opt = document.createElement('option');
+      const targetVal = item.source_type === 'website'
+        ? (item.url || item.name)
+        : (item.url || item.name);
+      opt.value = targetVal || '';
+      opt.dataset.sourceType = item.source_type || 'github';
+      const title = item.title || item.name || targetVal;
+      const meta = item.stars_today || item.total_stars || '';
+      opt.textContent = `#${idx + 1} ${title}${meta ? ` (${meta})` : ''}`;
+      newsTrendSel.appendChild(opt);
+    });
+  }
+
+  async function loadNewsTrendingFeed(source = 'github', forceRefresh = false) {
+    if (!newsTrendSel) return;
+    try {
+      newsTrendSel.innerHTML = '<option value="">⏳ Loading Trending feed...</option>';
+      const params = new URLSearchParams({ source: source || 'github' });
+      if (forceRefresh) {
+        params.set('refresh', '1');
+        params.set('t', String(Date.now()));
+      }
+      const res = await fetch(`/api/trending?${params.toString()}`);
+      const data = await parseApiJson(res);
+      populateNewsTrendingSelect(data.repos || data.trending || []);
+    } catch (e) {
+      newsTrendSel.innerHTML = '<option value="">⚠️ Could not load trending (click 🔄)</option>';
+    }
+  }
+
+  if (newsTrendSourceSel) {
+    newsTrendSourceSel.addEventListener('change', () => {
+      loadNewsTrendingFeed(newsTrendSourceSel.value, false);
+    });
+  }
+  if (btnRefreshNewsTrend) {
+    btnRefreshNewsTrend.addEventListener('click', () => {
+      loadNewsTrendingFeed(newsTrendSourceSel ? newsTrendSourceSel.value : 'github', true);
+    });
+  }
+  if (newsTrendSel) {
+    newsTrendSel.addEventListener('change', () => {
+      const val = newsTrendSel.value;
+      if (!val) return;
+      if (urlInp) urlInp.value = val;
+      const selOpt = newsTrendSel.options[newsTrendSel.selectedIndex];
+      const st = selOpt && selOpt.dataset ? selOpt.dataset.sourceType : 'github';
+      if (urlScriptModeSel) urlScriptModeSel.value = st === 'website' ? 'promo' : 'repo';
+    });
+  }
+  if (btnNewsUiux18) {
+    btnNewsUiux18.addEventListener('click', () => {
+      if (urlInp) urlInp.value = 'studio/uiux-18-craft';
+      if (urlEngineSel) urlEngineSel.value = 'cabinet_3d';
+      if (urlScriptModeSel) urlScriptModeSel.value = 'repo';
+      runNewsUrlFlow(false);
+    });
+  }
+
+  if (btnTabNews) {
+    btnTabNews.addEventListener('click', () => {
+      if (newsTrendSel && newsTrendSel.options.length <= 1) {
+        if (Array.isArray(currentTrendingList) && currentTrendingList.length) {
+          populateNewsTrendingSelect(currentTrendingList);
+        } else {
+          loadNewsTrendingFeed(newsTrendSourceSel ? newsTrendSourceSel.value : 'github', false);
+        }
+      }
+    });
+  }
+
+  if (btnUrlScript) {
+    btnUrlScript.addEventListener('click', async () => {
+      const rawUrl = (urlInp && urlInp.value ? urlInp.value : '').trim();
+      if (!rawUrl) {
+        alert('Please pick a Trending repo or enter a GitHub / Website URL first.');
+        if (urlInp) urlInp.focus();
+        return;
+      }
+      const origTxt = btnUrlScript.textContent;
+      btnUrlScript.disabled = true;
+      btnUrlScript.textContent = '⏳ Writing Script...';
+      try {
+        const promoSite = (urlPromoInp && urlPromoInp.value.trim()) || 'falconspido.com';
+        const wmVal = (wmInp && wmInp.value.trim()) || 'falconspido.com';
+        const res = await fetch('/api/script', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            repo_name: rawUrl,
+            script_mode: urlScriptModeSel ? urlScriptModeSel.value : 'repo',
+            promo_url: promoSite,
+            brand_text: wmVal,
+            visual_engine: urlEngineSel ? urlEngineSel.value : 'editorial',
+            script_lang: urlLangSel ? urlLangSel.value : 'english',
+            edit_density: 'visual_first',
+            cut_pace: urlCutPaceSel ? urlCutPaceSel.value : 'balanced',
+          })
+        });
+        const sData = await parseApiJson(res);
+        if (sData.voiceover_script && urlScriptInp) {
+          urlScriptInp.value = sData.voiceover_script;
+          if (reelVoTextInp && !reelVoTextInp.value.trim()) {
+            reelVoTextInp.value = sData.voiceover_script;
+          }
+        }
+      } catch (err) {
+        alert('Script generation failed: ' + (err && err.message ? err.message : err));
+      } finally {
+        btnUrlScript.disabled = false;
+        btnUrlScript.textContent = origTxt;
+      }
+    });
+  }
+
   const btnUrlRender = document.getElementById('news-btn-url-render');
   const btnUrlResearch = document.getElementById('news-btn-url-research');
   const urlProgBox = document.getElementById('news-url-prog-box');
@@ -3701,19 +3878,35 @@ if (btnCopyLanUrl) {
       const urlEngine = urlEngineSel ? urlEngineSel.value : 'editorial';
       const urlLang = urlLangSel ? urlLangSel.value : 'english';
       const wmVal = (wmInp && wmInp.value.trim()) ? wmInp.value.trim() : 'falconspido.com';
+      const promoVal = (urlPromoInp && urlPromoInp.value.trim()) ? urlPromoInp.value.trim() : wmVal;
+      const customVoScript = (urlScriptInp && urlScriptInp.value.trim()) ? urlScriptInp.value.trim() : null;
 
-      setNewsUrlProgress(18, `Starting base reel (${urlEngine}) for ${rData.repo_name || rawUrl}...`);
+      setNewsUrlProgress(18, `Starting base reel (${urlEngine} · ${urlVoiceSel ? urlVoiceSel.value : 'Puck'}) for ${rData.repo_name || rawUrl}...`);
       const startRes = await fetch('/api/render', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          ...buildStudioSettingsPayload(),
           repo_name: rData.repo_name || rawUrl,
           source_type: rData.source_type || null,
           visual_engine: urlEngine,
           script_lang: urlLang,
+          voice_name: urlVoiceSel ? urlVoiceSel.value : 'Puck',
+          emotion_style: urlEmotionSel ? urlEmotionSel.value : 'high-energy viral storytelling',
+          mascot_mode: urlMascotSel ? urlMascotSel.value : 'auto',
+          fx_preset: urlFxSel ? urlFxSel.value : 'auto',
+          bg_theme: urlBgSel ? urlBgSel.value : 'claude-paper',
+          caption_style: urlCapStyleSel ? urlCapStyleSel.value : 'hormozi-classic',
+          cut_pace: urlCutPaceSel ? urlCutPaceSel.value : 'balanced',
+          aspect_ratio: urlRatioSel ? urlRatioSel.value : '9:16',
+          scroll_speed: urlScrollInp ? parseFloat(urlScrollInp.value) : 28,
+          script_mode: urlScriptModeSel ? urlScriptModeSel.value : (rData.source_type === 'website' ? 'promo' : 'repo'),
+          promo_url: promoVal,
           brand_text: wmVal,
-          promo_url: wmVal,
-          sync_to_downloads: false,
+          audio_fx: urlAudioFxChk ? Boolean(urlAudioFxChk.checked) : true,
+          enhance_assets: urlEnhanceChk ? Boolean(urlEnhanceChk.checked) : true,
+          sync_to_downloads: urlSyncDlChk ? Boolean(urlSyncDlChk.checked) : false,
+          custom_script: customVoScript,
         })
       });
       const startData = await parseApiJson(startRes);
@@ -3729,6 +3922,9 @@ if (btnCopyLanUrl) {
         setNewsUrlProgress(Math.max(18, rawPct), pData.message || 'Rendering base video...');
         if (pData.status === 'completed') {
           const videoFilename = (pData.result && pData.result.video_filename) || '';
+          if (pData.result && pData.result.voiceover_script && urlScriptInp && !urlScriptInp.value.trim()) {
+            urlScriptInp.value = pData.result.voiceover_script;
+          }
           await loadNewsMeta(false);
           let chosenPath = '';
           if (videoFilename && localSel) {
@@ -4180,6 +4376,10 @@ if (btnCopyLanUrl) {
             arrow_curve: arrowCurve,
             fit_mode: fitSel ? fitSel.value : 'cover',
             sync_to_downloads: Boolean(syncDlChk && syncDlChk.checked),
+            voice_mode: reelVoiceModeSel ? reelVoiceModeSel.value : 'keep_original',
+            voice_name: reelVoiceSel ? reelVoiceSel.value : (urlVoiceSel ? urlVoiceSel.value : 'Puck'),
+            emotion_style: reelEmotionSel ? reelEmotionSel.value : (urlEmotionSel ? urlEmotionSel.value : 'high-energy viral storytelling'),
+            voiceover_text: (reelVoTextInp && reelVoTextInp.value.trim()) ? reelVoTextInp.value.trim() : ((urlScriptInp && urlScriptInp.value.trim()) ? urlScriptInp.value.trim() : ''),
           })
         });
         const data = await parseApiJson(res);
@@ -4200,4 +4400,13 @@ if (btnCopyLanUrl) {
 
   loadNewsMeta(true);
   applyHashRoute();
+  setTimeout(() => {
+    if (newsTrendSel && newsTrendSel.options.length <= 1) {
+      if (Array.isArray(currentTrendingList) && currentTrendingList.length) {
+        populateNewsTrendingSelect(currentTrendingList);
+      } else {
+        loadNewsTrendingFeed(newsTrendSourceSel ? newsTrendSourceSel.value : 'github', false);
+      }
+    }
+  }, 800);
 })();

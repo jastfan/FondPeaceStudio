@@ -1382,7 +1382,37 @@ async def render_news_creator_reel(spec: Dict[str, Any], progress_callback=None)
         await ctx.close()
         await browser.close()
 
-    upd(62, "Encoding 1080x1920 High-Quality MP4 with FFmpeg...")
+    upd(62, "Checking optional AI Voiceover & FFmpeg composition...")
+
+    import asyncio as _asyncio
+    voice_mode = (spec.get("voice_mode") or "keep_original").strip().lower()
+    ai_vo_path: Optional[Path] = None
+    if voice_mode in ("add_ai_replace", "add_ai_mix"):
+        spoken_text = (spec.get("voiceover_text") or "").strip()
+        if not spoken_text:
+            spoken_text = ". ".join(
+                p.strip()
+                for p in [
+                    spec.get("highlight_headline") or "",
+                    spec.get("main_headline") or "",
+                    spec.get("sub_quote") or "",
+                ]
+                if p and p.strip()
+            )
+        if spoken_text:
+            upd(64, f"Synthesizing AI Voiceover ({spec.get('voice_name') or 'Puck'})...")
+            from tts_engine import generate_voiceover_audio
+            vo_file, _vo_dur = await _asyncio.to_thread(
+                generate_voiceover_audio,
+                spoken_text,
+                voice_name=spec.get("voice_name") or "Puck",
+                emotion_style=spec.get("emotion_style") or "high-energy viral storytelling",
+                filename=f"{stem}_news_vo.mp3",
+            )
+            if vo_file and Path(vo_file).exists():
+                ai_vo_path = Path(vo_file)
+
+    upd(70, "Encoding 1080x1920 High-Quality MP4 with FFmpeg...")
 
     # Fast feathered blur mask on lower 840px so background dissolves softly upward
     from PIL import Image as _PilImg
@@ -1407,9 +1437,8 @@ async def render_news_creator_reel(spec: Dict[str, Any], progress_callback=None)
             FFMPEG_PATH, "-y",
             "-i", str(vpath),
             "-loop", "1", "-i", str(overlay_png),
-            "-filter_complex", vf_chain,
-            "-map", "[outv]",
         ]
+        vo_input_idx = 2
     else:
         vf_chain = (
             "[0:v]scale=1080:1920:flags=lanczos:force_original_aspect_ratio=increase,"
@@ -1426,16 +1455,30 @@ async def render_news_creator_reel(spec: Dict[str, Any], progress_callback=None)
             "-i", str(vpath),
             "-loop", "1", "-i", str(overlay_png),
             "-loop", "1", "-i", str(blur_mask),
-            "-filter_complex", vf_chain,
-            "-map", "[outv]",
         ]
-    if video_info.get("has_audio"):
-        if video_info.get("audio_codec") in ("aac", "mp3"):
-            cmd.extend(["-map", "0:a:0", "-c:a", "copy"])
+        vo_input_idx = 3
+
+    if ai_vo_path and ai_vo_path.exists():
+        cmd.extend(["-i", str(ai_vo_path)])
+        if voice_mode == "add_ai_mix" and video_info.get("has_audio"):
+            filter_complex = (
+                f"{vf_chain};"
+                f"[0:a]volume=0.22[origa];"
+                f"[{vo_input_idx}:a]volume=1.15[voa];"
+                f"[origa][voa]amix=inputs=2:duration=first:dropout_transition=2[outa]"
+            )
+            cmd.extend(["-filter_complex", filter_complex, "-map", "[outv]", "-map", "[outa]", "-c:a", "aac", "-b:a", "192k", "-ar", "48000"])
         else:
-            cmd.extend(["-map", "0:a:0", "-c:a", "aac", "-b:a", "192k", "-ar", "48000"])
+            cmd.extend(["-filter_complex", vf_chain, "-map", "[outv]", "-map", f"{vo_input_idx}:a:0", "-c:a", "aac", "-b:a", "192k", "-ar", "48000"])
     else:
-        cmd.extend(["-an"])
+        cmd.extend(["-filter_complex", vf_chain, "-map", "[outv]"])
+        if video_info.get("has_audio"):
+            if video_info.get("audio_codec") in ("aac", "mp3"):
+                cmd.extend(["-map", "0:a:0", "-c:a", "copy"])
+            else:
+                cmd.extend(["-map", "0:a:0", "-c:a", "aac", "-b:a", "192k", "-ar", "48000"])
+        else:
+            cmd.extend(["-an"])
     cmd.extend([
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
         "-maxrate", "6500k", "-bufsize", "12000k",
@@ -1443,20 +1486,22 @@ async def render_news_creator_reel(spec: Dict[str, Any], progress_callback=None)
         "-shortest", str(final_mp4),
     ])
 
-    import asyncio as _asyncio
-    proc = await _asyncio.to_thread(
-        subprocess.run,
-        cmd,
-        capture_output=True,
-        text=True,
-        timeout=600,
-        **get_silent_subprocess_kwargs(),
-    )
     try:
-        if overlay_png.exists():
-            overlay_png.unlink()
-    except OSError:
-        pass
+        proc = await _asyncio.to_thread(
+            subprocess.run,
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=600,
+            **get_silent_subprocess_kwargs(),
+        )
+    finally:
+        for tmp_p in (overlay_png, ai_vo_path):
+            try:
+                if tmp_p and tmp_p.exists():
+                    tmp_p.unlink()
+            except OSError:
+                pass
 
     if proc.returncode != 0 or not final_mp4.exists():
         raise RuntimeError(f"FFmpeg encode failed: {(proc.stderr or '')[-500:]}")
