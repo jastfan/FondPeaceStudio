@@ -759,6 +759,12 @@ class NewsRenderRequest(BaseModel):
     voice_name: str = "Puck"
     emotion_style: str = "high-energy viral storytelling"
     voiceover_text: str = ""
+    scrim_color: str = "black"
+    scrim_x_pct: Optional[float] = None
+    scrim_y_pct: Optional[float] = None
+    scrim_w_pct: float = 100.0
+    scrim_h_pct: float = 43.75
+    scrim_opacity: float = 1.0
 
 
 def _is_allowed_local_video(p: Optional[Path]) -> bool:

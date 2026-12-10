@@ -1255,7 +1255,7 @@
           <div id="news-live-stage" class="news-live-stage theme-crimson_pulse">
             <div id="news-engine-demo-stage" class="news-engine-demo-stage" style="display:none;"></div>
             <video id="news-source-player" class="news-source-video" muted loop playsinline></video>
-            <div class="news-scrim-bottom"></div>
+            <div id="news-scrim-bottom" class="news-scrim-bottom news-draggable" title="Drag & move blur backdrop anywhere on video"></div>
 
             <div id="news-pv-watermark" class="news-pv-watermark news-draggable" title="Drag logo/watermark anywhere">
               <img id="news-pv-wm-logo" class="news-pv-wm-logo" alt="Brand Logo" style="display:none;" />
@@ -1377,6 +1377,37 @@
           <textarea id="news-headline-input" class="textarea-styled" rows="3" placeholder="Main 2-5 line bold video headline..."></textarea>
           <label class="control-label" style="margin-top:8px;">💬 Sub-Quote / Extra Lines</label>
           <textarea id="news-quote-input" class="textarea-styled" rows="2" placeholder='"Supporting fact, takeaway, or extra lines..."'></textarea>
+        </div>
+
+        <div class="control-group">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px; flex-wrap:wrap;">
+            <label class="control-label" style="margin:0;">🌫️ Text Blur Backdrop (Drag on Video)</label>
+            <div id="news-scrim-color-pills" class="news-pill-row" style="gap:4px;">
+              <button type="button" class="news-mini-pill active" data-scrim-color="black">🖤 Black</button>
+              <button type="button" class="news-mini-pill" data-scrim-color="white">🤍 White</button>
+              <button type="button" class="news-mini-pill" data-scrim-color="none">✕ Off</button>
+            </div>
+          </div>
+          <div class="studio-grid-3" style="gap:8px;">
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:10px; color:#94a3b8;">
+                <span>↕️ Height</span><span id="news-scrim-h-val">44%</span>
+              </div>
+              <input type="range" id="news-scrim-h-slider" min="15" max="85" value="44" style="width:100%;">
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:10px; color:#94a3b8;">
+                <span>↔️ Width</span><span id="news-scrim-w-val">100%</span>
+              </div>
+              <input type="range" id="news-scrim-w-slider" min="35" max="100" value="100" style="width:100%;">
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:10px; color:#94a3b8;">
+                <span>💧 Fade</span><span id="news-scrim-op-val">100%</span>
+              </div>
+              <input type="range" id="news-scrim-op-slider" min="20" max="100" value="100" style="width:100%;">
+            </div>
+          </div>
         </div>
 
         <div class="control-group">

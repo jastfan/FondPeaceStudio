@@ -1031,6 +1031,41 @@ def _resolve_watermark_style(theme: Dict[str, str], bg_style: str) -> Tuple[str,
     return "rgba(12, 16, 28, 0.78)", accent, "#ffffff"
 
 
+def _compute_scrim_geometry(spec: Dict[str, Any]) -> Dict[str, Any]:
+    """Computes validated scrim overlay percentages and even FFmpeg crop pixels."""
+    color = (spec.get("scrim_color") or "black").strip().lower()
+    if color not in ("black", "white", "none"):
+        color = "black"
+    w_pct = max(25.0, min(100.0, float(spec.get("scrim_w_pct") or 100.0)))
+    h_pct = max(12.0, min(90.0, float(spec.get("scrim_h_pct") or 43.75)))
+    x_raw = spec.get("scrim_x_pct")
+    y_raw = spec.get("scrim_y_pct")
+    x_pct = max(-10.0, min(95.0, float(x_raw))) if x_raw is not None else 0.0
+    y_pct = max(-5.0, min(95.0, float(y_raw))) if y_raw is not None else (100.0 - h_pct)
+    opacity = max(0.0, min(1.0, float(spec.get("scrim_opacity") if spec.get("scrim_opacity") is not None else 1.0)))
+
+    ix = max(0, min(1060, int(round((x_pct / 100.0) * 1080.0))))
+    iy = max(0, min(1900, int(round((y_pct / 100.0) * 1920.0))))
+    iw_raw = int(round((w_pct / 100.0) * 1080.0))
+    ih_raw = int(round((h_pct / 100.0) * 1920.0))
+    iw = max(64, min(1080 - ix, iw_raw))
+    ih = max(64, min(1920 - iy, ih_raw))
+    iw = max(64, iw - (iw % 2))
+    ih = max(64, ih - (ih % 2))
+    return {
+        "color": color,
+        "x_pct": x_pct,
+        "y_pct": y_pct,
+        "w_pct": w_pct,
+        "h_pct": h_pct,
+        "opacity": opacity,
+        "ix": ix,
+        "iy": iy,
+        "iw": iw,
+        "ih": ih,
+    }
+
+
 def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str, wm_logo_uri: str = "") -> str:
     """Builds transparent 1080x1920 HTML editorial overlay PNG ready for FFmpeg composition."""
     theme = NEWS_CREATOR_THEMES.get(spec.get("theme_id") or "crimson_pulse", NEWS_CREATOR_THEMES["crimson_pulse"])
@@ -1112,6 +1147,23 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str, wm_logo_uri: 
     kicker_shadow = theme.get("kicker_shadow") or theme["ring_color"]
     main_len = len((spec.get("main_headline") or "").strip())
     shared_sz = 46 if main_len > 62 else 52
+    scrim = _compute_scrim_geometry(spec)
+    if scrim["color"] == "white":
+        op = scrim["opacity"]
+        scrim_bg_css = (
+            f"linear-gradient(0deg, rgba(255,255,255,{0.96*op:.3f}) 0%, "
+            f"rgba(255,255,255,{0.92*op:.3f}) 24%, rgba(255,255,255,{0.80*op:.3f}) 50%, "
+            f"rgba(255,255,255,{0.44*op:.3f}) 74%, rgba(255,255,255,{0.14*op:.3f}) 89%, rgba(255,255,255,0) 100%)"
+        )
+    else:
+        op = scrim["opacity"]
+        scrim_bg_css = (
+            f"linear-gradient(0deg, rgba(0,0,0,{1.0*op:.3f}) 0%, "
+            f"rgba(0,0,0,{1.0*op:.3f}) 24%, rgba(0,0,0,{0.88*op:.3f}) 50%, "
+            f"rgba(0,0,0,{0.50*op:.3f}) 74%, rgba(0,0,0,{0.16*op:.3f}) 89%, rgba(0,0,0,0) 100%)"
+        )
+    scrim_radius_css = "border-radius: 36px;" if (scrim["w_pct"] < 99.0 or scrim["y_pct"] + scrim["h_pct"] < 98.5) else ""
+    scrim_display_css = "display: none;" if (scrim["color"] == "none" or scrim["opacity"] <= 0.02) else ""
 
     return f"""<!DOCTYPE html>
 <html>
@@ -1146,18 +1198,14 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str, wm_logo_uri: 
   }}
   .bottom-scrim {{
     position: absolute;
-    left: 0; right: 0; bottom: 0;
-    height: 840px;
+    left: {scrim['x_pct']:.2f}%;
+    top: {scrim['y_pct']:.2f}%;
+    width: {scrim['w_pct']:.2f}%;
+    height: {scrim['h_pct']:.2f}%;
     z-index: 2;
-    background: linear-gradient(
-      0deg,
-      #000000 0%,
-      #000000 24%,
-      rgba(0, 0, 0, 0.88) 50%,
-      rgba(0, 0, 0, 0.50) 74%,
-      rgba(0, 0, 0, 0.16) 89%,
-      rgba(0, 0, 0, 0.0) 100%
-    );
+    {scrim_radius_css}
+    {scrim_display_css}
+    background: {scrim_bg_css};
   }}
   .watermark {{
     position: absolute;
@@ -1414,25 +1462,27 @@ async def render_news_creator_reel(spec: Dict[str, Any], progress_callback=None)
 
     upd(70, "Encoding 1080x1920 High-Quality MP4 with FFmpeg...")
 
-    # Fast feathered blur mask on lower 840px so background dissolves softly upward
-    from PIL import Image as _PilImg
-    import numpy as _np
-    blur_mask = TEMP_DIR / "bottom_blur_mask_840.png"
-    if not blur_mask.exists():
-        ramp = _np.clip((_np.arange(840, dtype=_np.float32)[:, None]) / 400.0, 0.0, 1.0)
-        mask_arr = (ramp * 255.0).astype(_np.uint8)
-        mask_arr = _np.repeat(mask_arr, 1080, axis=1)
-        _PilImg.fromarray(mask_arr).save(blur_mask)
-
+    scrim = _compute_scrim_geometry(spec)
+    use_dynamic_blur = scrim["color"] != "none" and scrim["opacity"] > 0.02
+    blur_mask: Optional[Path] = None
     fit_mode = (spec.get("fit_mode") or "cover").strip().lower()
-    if fit_mode == "blur_fit":
-        vf_chain = (
-            "[0:v]split=2[bg][fg];"
-            "[bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=24:4[bgblur];"
-            "[fg]scale=1080:1460:force_original_aspect_ratio=decrease[fgfit];"
-            "[bgblur][fgfit]overlay=(W-w)/2:80[base];"
-            "[base][1:v]overlay=0:0:shortest=1[outv]"
-        )
+
+    if fit_mode == "blur_fit" or not use_dynamic_blur:
+        if fit_mode == "blur_fit":
+            vf_chain = (
+                "[0:v]split=2[bg][fg];"
+                "[bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=24:4[bgblur];"
+                "[fg]scale=1080:1460:force_original_aspect_ratio=decrease[fgfit];"
+                "[bgblur][fgfit]overlay=(W-w)/2:80[base];"
+                "[base][1:v]overlay=0:0:shortest=1[outv]"
+            )
+        else:
+            vf_chain = (
+                "[0:v]scale=1080:1920:flags=lanczos:force_original_aspect_ratio=increase,"
+                "crop=1080:1920:(iw-1080)/2:min(ih-1920\\,max(0\\,(ih-1920)/4)),"
+                "setsar=1[base];"
+                "[base][1:v]overlay=0:0:shortest=1[outv]"
+            )
         cmd = [
             FFMPEG_PATH, "-y",
             "-i", str(vpath),
@@ -1440,14 +1490,33 @@ async def render_news_creator_reel(spec: Dict[str, Any], progress_callback=None)
         ]
         vo_input_idx = 2
     else:
+        from PIL import Image as _PilImg
+        import numpy as _np
+        ix, iy, iw, ih = scrim["ix"], scrim["iy"], scrim["iw"], scrim["ih"]
+        blur_mask = TEMP_DIR / f"{stem}_blur_mask.png"
+        ramp_top_px = max(60.0, ih * 0.48)
+        y_ramp = _np.clip(_np.arange(ih, dtype=_np.float32)[:, None] / ramp_top_px, 0.0, 1.0)
+        if iw < 1070:
+            edge_x = max(24.0, iw * 0.08)
+            xs = _np.arange(iw, dtype=_np.float32)[None, :]
+            x_ramp = _np.minimum(xs / edge_x, (iw - 1.0 - xs) / edge_x)
+            x_ramp = _np.clip(x_ramp, 0.0, 1.0)
+            mask_f = y_ramp * x_ramp
+        else:
+            mask_f = _np.repeat(y_ramp, iw, axis=1)
+        mask_arr = _np.clip(mask_f * scrim["opacity"] * 255.0, 0.0, 255.0).astype(_np.uint8)
+        _PilImg.fromarray(mask_arr).save(blur_mask)
+
+        sw = max(64, (iw // 3) & ~1)
+        sh = max(64, (ih // 3) & ~1)
         vf_chain = (
             "[0:v]scale=1080:1920:flags=lanczos:force_original_aspect_ratio=increase,"
             "crop=1080:1920:(iw-1080)/2:min(ih-1920\\,max(0\\,(ih-1920)/4)),"
             "setsar=1,split=2[base][braw];"
-            "[braw]crop=1080:840:0:1080,scale=360:280:flags=bilinear,boxblur=4:1,scale=1080:840:flags=bilinear,format=yuva420p[bblur];"
+            f"[braw]crop={iw}:{ih}:{ix}:{iy},scale={sw}:{sh}:flags=bilinear,boxblur=4:1,scale={iw}:{ih}:flags=bilinear,format=yuva420p[bblur];"
             "[2:v]format=gray[amask];"
             "[bblur][amask]alphamerge[bsoft];"
-            "[base][bsoft]overlay=0:1080[softbg];"
+            f"[base][bsoft]overlay={ix}:{iy}[softbg];"
             "[softbg][1:v]overlay=0:0:shortest=1[outv]"
         )
         cmd = [
@@ -1496,7 +1565,7 @@ async def render_news_creator_reel(spec: Dict[str, Any], progress_callback=None)
             **get_silent_subprocess_kwargs(),
         )
     finally:
-        for tmp_p in (overlay_png, ai_vo_path):
+        for tmp_p in (overlay_png, blur_mask, ai_vo_path):
             try:
                 if tmp_p and tmp_p.exists():
                     tmp_p.unlink()
