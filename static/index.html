@@ -1234,14 +1234,21 @@
 
       <!-- Column 2: Live 9:16 WYSIWYG Preview Stage -->
       <div class="panel news-preview-col">
-        <div class="panel-header">
-          <span class="panel-title">📱 2. Live 9:16 Visual Preview</span>
-          <span id="news-active-theme-badge" class="pro-active-badge">Crimson Breaking</span>
+        <div class="panel-header" style="flex-wrap:wrap; gap:6px;">
+          <span class="panel-title">📱 2. Live Stage Preview</span>
+          <div style="display:flex; align-items:center; gap:6px; margin-left:auto;">
+            <div id="news-preview-mode-pills" class="news-pill-row" style="gap:4px;">
+              <button type="button" class="news-mini-pill active" data-pv-mode="video" title="Show picked/uploaded video with live overlays">🎬 Video</button>
+              <button type="button" class="news-mini-pill" data-pv-mode="demo" title="Show live Engine, Desk BG & Caption Demo behind overlays">✨ Engine Demo</button>
+            </div>
+            <span id="news-active-theme-badge" class="pro-active-badge">Crimson Breaking</span>
+          </div>
         </div>
 
-        <div class="news-phone-frame">
+        <div id="news-phone-frame" class="news-phone-frame">
           <div id="news-live-stage" class="news-live-stage theme-crimson_pulse">
-            <video id="news-source-player" class="news-source-video" muted loop playsinline controls></video>
+            <div id="news-engine-demo-stage" class="news-engine-demo-stage" style="display:none;"></div>
+            <video id="news-source-player" class="news-source-video" muted loop playsinline></video>
             <div class="news-scrim-bottom"></div>
 
             <div id="news-pv-watermark" class="news-pv-watermark news-draggable" title="Drag logo/watermark anywhere">
@@ -1249,7 +1256,9 @@
               <span id="news-pv-watermark-text">falconspido.com</span>
             </div>
 
-            <div id="news-pv-top-banner" class="news-pv-top-banner news-draggable" title="Drag top hook banner" style="display:none;"></div>
+            <div id="news-pv-top-banner" class="news-pv-top-banner news-draggable" title="Drag top hook banner" style="display:none;">
+              <span id="news-pv-top-banner-pill" class="news-pv-top-banner-pill"></span>
+            </div>
 
             <div id="news-pv-inset-wrap" class="news-pv-inset-wrap news-draggable" title="Drag frame anywhere on video">
               <img id="news-pv-inset-img" alt="" style="display:none;" />
@@ -1269,7 +1278,13 @@
             </div>
           </div>
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap; font-size:11px; color:#94a3b8;">
+        <div id="news-video-controls-bar" class="news-video-controls-bar">
+          <button type="button" id="news-btn-play-pause" class="btn-secondary" style="padding:3px 9px; font-size:11px;" title="Play / Pause Source Video">▶ Play</button>
+          <button type="button" id="news-btn-mute" class="btn-secondary" style="padding:3px 8px; font-size:11px;" title="Mute / Unmute Source Audio">🔇</button>
+          <input type="range" id="news-video-seek" min="0" max="100" value="0" step="0.1" style="flex:1; min-width:60px;" title="Scrub video timeline">
+          <span id="news-video-time" style="font-size:10.5px; color:#94a3b8; font-variant-numeric:tabular-nums; white-space:nowrap;">0:00 / 0:00</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:6px; flex-wrap:wrap; font-size:11px; color:#94a3b8;">
           <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
             <span>🖱️ Drag Text:</span>
             <div id="news-text-drag-mode" class="news-pill-row" style="gap:4px;">
