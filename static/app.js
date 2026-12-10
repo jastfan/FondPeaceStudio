@@ -3038,6 +3038,7 @@ if (btnCopyLanUrl) {
   const arrowScaleSlider = document.getElementById('news-arrow-scale-slider');
   const arrowScaleVal = document.getElementById('news-arrow-scale-val');
   const btnArrowFlip = document.getElementById('news-btn-arrow-flip');
+  const textDragModeWrap = document.getElementById('news-text-drag-mode');
   const btnResetLayout = document.getElementById('news-btn-reset-layout');
 
   const wmInp = document.getElementById('news-watermark-input');
@@ -3111,6 +3112,27 @@ if (btnCopyLanUrl) {
   let wmXPct = null;
   let wmYPct = 3.96;
   let wmScale = 1.0;
+
+  let textDragMode = 'group'; // 'group' | 'single'
+  const DEFAULT_TEXT_POS = {
+    topBanner: { x: 5.56, y: 8.44 },
+    kicker: { x: 5.56, y: 63.44 },
+    highlight: { x: 5.56, y: 68.65 },
+    headline: { x: 5.56, y: 73.44 },
+    quote: { x: 5.56, y: 81.15 },
+  };
+  let textPositions = {
+    topBanner: { ...DEFAULT_TEXT_POS.topBanner },
+    kicker: { ...DEFAULT_TEXT_POS.kicker },
+    highlight: { ...DEFAULT_TEXT_POS.highlight },
+    headline: { ...DEFAULT_TEXT_POS.headline },
+    quote: { ...DEFAULT_TEXT_POS.quote },
+  };
+  function resetTextPositions() {
+    Object.keys(DEFAULT_TEXT_POS).forEach((k) => {
+      textPositions[k] = { ...DEFAULT_TEXT_POS[k] };
+    });
+  }
 
   function computeArrowheadPaths(x2, y2, dx, dy, strokeColor = 'currentColor', strokeWidth = 8) {
     const mag = Math.hypot(dx, dy) || 1.0;
@@ -3269,28 +3291,39 @@ if (btnCopyLanUrl) {
     if (pvTopBanner) {
       pvTopBanner.style.display = tbTxt ? 'block' : 'none';
       pvTopBanner.textContent = tbTxt;
+      pvTopBanner.style.left = `${textPositions.topBanner.x.toFixed(2)}%`;
+      pvTopBanner.style.top = `${textPositions.topBanner.y.toFixed(2)}%`;
     }
 
     const kickerTxt = (kickerInp && kickerInp.value.trim()) || '';
     if (pvKicker) {
       pvKicker.style.display = kickerTxt ? 'inline-block' : 'none';
       pvKicker.textContent = kickerTxt;
+      pvKicker.style.left = `${textPositions.kicker.x.toFixed(2)}%`;
+      pvKicker.style.top = `${textPositions.kicker.y.toFixed(2)}%`;
     }
 
     const hlTxt = (highlightInp && highlightInp.value.trim()) || '';
     const hlDemo = !hlTxt && !(highlightInp && highlightInp.dataset.userEdited === '1');
+    const hdTxt = (headlineInp && headlineInp.value.trim()) || '';
+    const hdDemo = !hdTxt && !(headlineInp && headlineInp.dataset.userEdited === '1');
+    const pvFontPx = hdTxt.length > 62 ? '13.8px' : '15.6px';
     if (pvHighlight) {
       pvHighlight.style.display = (hlTxt || hlDemo) ? 'inline-block' : 'none';
       pvHighlight.classList.toggle('is-demo-placeholder', hlDemo);
       pvHighlight.textContent = hlTxt || 'Story Highlight Headline';
+      pvHighlight.style.fontSize = pvFontPx;
+      pvHighlight.style.left = `${textPositions.highlight.x.toFixed(2)}%`;
+      pvHighlight.style.top = `${textPositions.highlight.y.toFixed(2)}%`;
     }
 
-    const hdTxt = (headlineInp && headlineInp.value.trim()) || '';
-    const hdDemo = !hdTxt && !(headlineInp && headlineInp.dataset.userEdited === '1');
     if (pvHeadline) {
       pvHeadline.style.display = (hdTxt || hdDemo) ? 'block' : 'none';
       pvHeadline.classList.toggle('is-demo-placeholder', hdDemo);
       pvHeadline.textContent = hdTxt || 'Clear, high-contrast creator commentary title goes here';
+      pvHeadline.style.fontSize = pvFontPx;
+      pvHeadline.style.left = `${textPositions.headline.x.toFixed(2)}%`;
+      pvHeadline.style.top = `${textPositions.headline.y.toFixed(2)}%`;
     }
 
     const qTxt = (quoteInp && quoteInp.value.trim()) || '';
@@ -3299,6 +3332,8 @@ if (btnCopyLanUrl) {
       pvQuote.style.display = (qTxt || qDemo) ? 'block' : 'none';
       pvQuote.classList.toggle('is-demo-placeholder', qDemo);
       pvQuote.textContent = qTxt || '"Researched takeaway quote & key fact"';
+      pvQuote.style.left = `${textPositions.quote.x.toFixed(2)}%`;
+      pvQuote.style.top = `${textPositions.quote.y.toFixed(2)}%`;
     }
 
     const showCircle = !showInsetChk || showInsetChk.checked;
@@ -3738,6 +3773,65 @@ if (btnCopyLanUrl) {
     }
   );
 
+  // Interactive Pointer Dragging for Text Layers (All Together OR Each Line)
+  const LOWER_TEXT_KEYS = ['kicker', 'highlight', 'headline', 'quote'];
+  const LOWER_TEXT_ELS = { kicker: pvKicker, highlight: pvHighlight, headline: pvHeadline, quote: pvQuote };
+  function attachTextLayerDrag(el, key, allowGroup) {
+    if (!el || !liveStage) return;
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      el.setPointerCapture(e.pointerId);
+      const isGroup = Boolean(allowGroup && textDragMode === 'group');
+      const targetKeys = isGroup ? LOWER_TEXT_KEYS : [key];
+      targetKeys.forEach((k) => {
+        const node = k === 'topBanner' ? pvTopBanner : LOWER_TEXT_ELS[k];
+        if (node) node.classList.add('dragging');
+      });
+      const rect = liveStage.getBoundingClientRect();
+      const startSnap = {};
+      targetKeys.forEach((k) => {
+        startSnap[k] = { x: textPositions[k].x, y: textPositions[k].y };
+      });
+      const startX = e.clientX;
+      const startY = e.clientY;
+      function onMove(ev) {
+        const dxPct = ((ev.clientX - startX) / rect.width) * 100;
+        const dyPct = ((ev.clientY - startY) / rect.height) * 100;
+        targetKeys.forEach((k) => {
+          textPositions[k] = {
+            x: Math.max(-4, Math.min(92, startSnap[k].x + dxPct)),
+            y: Math.max(0, Math.min(96, startSnap[k].y + dyPct)),
+          };
+        });
+        updateLivePreview();
+      }
+      function onUp() {
+        targetKeys.forEach((k) => {
+          const node = k === 'topBanner' ? pvTopBanner : LOWER_TEXT_ELS[k];
+          if (node) node.classList.remove('dragging');
+        });
+        el.removeEventListener('pointermove', onMove);
+        el.removeEventListener('pointerup', onUp);
+        el.removeEventListener('pointercancel', onUp);
+      }
+      el.addEventListener('pointermove', onMove);
+      el.addEventListener('pointerup', onUp);
+      el.addEventListener('pointercancel', onUp);
+    });
+  }
+  attachTextLayerDrag(pvTopBanner, 'topBanner', false);
+  LOWER_TEXT_KEYS.forEach((k) => attachTextLayerDrag(LOWER_TEXT_ELS[k], k, true));
+
+  if (textDragModeWrap) {
+    textDragModeWrap.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-drag-mode]');
+      if (!btn) return;
+      textDragMode = btn.getAttribute('data-drag-mode') === 'single' ? 'single' : 'group';
+      textDragModeWrap.querySelectorAll('.news-mini-pill').forEach((p) => p.classList.toggle('active', p === btn));
+    });
+  }
+
   // Shape, Size, Arrow & Reset Controls
   if (shapePillsWrap) {
     shapePillsWrap.addEventListener('click', (e) => {
@@ -3830,6 +3924,7 @@ if (btnCopyLanUrl) {
       wmScale = 1.0;
       if (wmScaleSlider) wmScaleSlider.value = '100';
       if (wmScaleVal) wmScaleVal.textContent = '100%';
+      resetTextPositions();
       updateLivePreview();
     });
   }
@@ -3923,10 +4018,20 @@ if (btnCopyLanUrl) {
             watermark_y_pct: wmYPct,
             watermark_scale: wmScale,
             top_banner_text: topBannerInp ? topBannerInp.value : '',
+            top_banner_x_pct: textPositions.topBanner.x,
+            top_banner_y_pct: textPositions.topBanner.y,
             kicker_text: kickerInp ? kickerInp.value : '',
+            kicker_x_pct: textPositions.kicker.x,
+            kicker_y_pct: textPositions.kicker.y,
             highlight_headline: highlightInp ? highlightInp.value : '',
+            highlight_x_pct: textPositions.highlight.x,
+            highlight_y_pct: textPositions.highlight.y,
             main_headline: headlineInp ? headlineInp.value : '',
+            headline_x_pct: textPositions.headline.x,
+            headline_y_pct: textPositions.headline.y,
             sub_quote: quoteInp ? quoteInp.value : '',
+            quote_x_pct: textPositions.quote.x,
+            quote_y_pct: textPositions.quote.y,
             credit_handle: creditInp ? creditInp.value : '',
             caption_full: capTextarea ? capTextarea.value : '',
             inset_image_url: currentInsetUrl,

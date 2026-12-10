@@ -1096,6 +1096,19 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str, wm_logo_uri: 
         if (FONTS_DIR / "Poppins-Medium.ttf").exists()
         else ((FONTS_DIR / "Poppins-Bold.ttf").as_uri() if (FONTS_DIR / "Poppins-Bold.ttf").exists() else "")
     )
+    def _pct_pos_css(x_key: str, y_key: str, def_x: float, def_y: float) -> str:
+        xv = spec.get(x_key)
+        yv = spec.get(y_key)
+        px = max(-4.0, min(94.0, float(xv))) if xv is not None else def_x
+        py = max(0.0, min(96.0, float(yv))) if yv is not None else def_y
+        return f"left: {px:.2f}%; top: {py:.2f}%;"
+
+    top_pos_css = _pct_pos_css("top_banner_x_pct", "top_banner_y_pct", 5.56, 8.44)
+    kicker_pos_css = _pct_pos_css("kicker_x_pct", "kicker_y_pct", 5.56, 63.44)
+    highlight_pos_css = _pct_pos_css("highlight_x_pct", "highlight_y_pct", 5.56, 68.65)
+    headline_pos_css = _pct_pos_css("headline_x_pct", "headline_y_pct", 5.56, 73.44)
+    quote_pos_css = _pct_pos_css("quote_x_pct", "quote_y_pct", 5.56, 81.15)
+
     kicker_shadow = theme.get("kicker_shadow") or theme["ring_color"]
     main_len = len((spec.get("main_headline") or "").strip())
     shared_sz = 46 if main_len > 62 else 52
@@ -1176,9 +1189,9 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str, wm_logo_uri: 
   }}
   .top-banner {{
     position: absolute;
-    top: 162px;
-    left: 60px;
-    right: 60px;
+    {top_pos_css}
+    width: 960px;
+    max-width: 960px;
     z-index: 12;
     display: flex;
     justify-content: center;
@@ -1192,15 +1205,16 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str, wm_logo_uri: 
     font-weight: 800;
     text-align: center;
     line-height: 1.25;
+    white-space: pre-line;
     box-shadow: 0 8px 24px rgba(0,0,0,0.4);
   }}
   .kicker-pill {{
     position: absolute;
-    left: 60px;
-    top: 1218px;
+    {kicker_pos_css}
     z-index: 12;
     display: inline-block;
     width: fit-content;
+    max-width: 960px;
     background: {theme['kicker_bg']};
     color: {theme['kicker_fg']};
     padding: 6px 18px;
@@ -1211,6 +1225,7 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str, wm_logo_uri: 
     line-height: 1.04;
     letter-spacing: 0.5px;
     text-transform: uppercase;
+    white-space: pre-line;
     box-shadow: -10px 10px 0px {kicker_shadow}, 0 6px 18px rgba(0,0,0,0.4);
   }}
   .arrow-svg {{
@@ -1245,8 +1260,7 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str, wm_logo_uri: 
   }}
   .highlight-pill {{
     position: absolute;
-    left: 60px;
-    top: 1318px;
+    {highlight_pos_css}
     z-index: 12;
     display: inline-block;
     width: fit-content;
@@ -1260,12 +1274,12 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str, wm_logo_uri: 
     font-weight: 800;
     line-height: 1.12;
     letter-spacing: -0.3px;
+    white-space: pre-line;
     box-shadow: 0 8px 22px rgba(0,0,0,0.4);
   }}
   .main-headline {{
     position: absolute;
-    left: 60px;
-    top: 1410px;
+    {headline_pos_css}
     width: 960px;
     max-width: 960px;
     z-index: 12;
@@ -1276,13 +1290,15 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str, wm_logo_uri: 
     line-height: 1.15;
     letter-spacing: -0.3px;
     text-wrap: balance;
+    white-space: pre-line;
+    word-break: break-word;
     text-shadow: 0 3px 12px rgba(0, 0, 0, 0.88);
   }}
   .sub-quote {{
     position: absolute;
-    left: 60px;
-    top: 1558px;
+    {quote_pos_css}
     width: 960px;
+    max-width: 960px;
     z-index: 12;
     color: {theme['quote_fg']};
     font-family: 'StudioMed', 'Poppins', sans-serif;
@@ -1290,9 +1306,8 @@ def _build_overlay_html(spec: Dict[str, Any], inset_data_uri: str, wm_logo_uri: 
     font-style: normal;
     font-weight: 500;
     line-height: 1.25;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: pre-line;
+    word-break: break-word;
     text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
   }}
 </style>

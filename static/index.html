@@ -1097,7 +1097,7 @@
               <span id="news-pv-watermark-text">falconspido.com</span>
             </div>
 
-            <div id="news-pv-top-banner" class="news-pv-top-banner" style="display:none;"></div>
+            <div id="news-pv-top-banner" class="news-pv-top-banner news-draggable" title="Drag top hook banner" style="display:none;"></div>
 
             <div id="news-pv-inset-wrap" class="news-pv-inset-wrap news-draggable" title="Drag frame anywhere on video">
               <img id="news-pv-inset-img" alt="" style="display:none;" />
@@ -1110,17 +1110,21 @@
             </svg>
 
             <div class="news-pv-lower">
-              <div style="margin-bottom:6px;">
-                <span id="news-pv-kicker" class="news-pv-kicker">TRENDING:</span>
-              </div>
-              <div id="news-pv-highlight" class="news-pv-highlight">Story Highlight Headline</div>
-              <div id="news-pv-headline" class="news-pv-headline">Clear, high-contrast creator commentary title goes here</div>
-              <div id="news-pv-quote" class="news-pv-quote">"Researched takeaway quote &amp; key fact"</div>
+              <span id="news-pv-kicker" class="news-pv-kicker news-draggable" title="Drag TRENDING badge or whole text group">TRENDING:</span>
+              <div id="news-pv-highlight" class="news-pv-highlight news-draggable" title="Drag highlight text">Story Highlight Headline</div>
+              <div id="news-pv-headline" class="news-pv-headline news-draggable" title="Drag headline text">Clear, high-contrast creator commentary title goes here</div>
+              <div id="news-pv-quote" class="news-pv-quote news-draggable" title="Drag quote text">"Researched takeaway quote &amp; key fact"</div>
             </div>
           </div>
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; font-size:11px; color:#94a3b8;">
-          <span>🖱️ Drag Logo, Frame &amp; Arrow directly on preview</span>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap; font-size:11px; color:#94a3b8;">
+          <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+            <span>🖱️ Drag Text:</span>
+            <div id="news-text-drag-mode" class="news-pill-row" style="gap:4px;">
+              <button type="button" class="news-mini-pill active" data-drag-mode="group" title="Drag any text to move all text lines together">All Together</button>
+              <button type="button" class="news-mini-pill" data-drag-mode="single" title="Drag TRENDING, Highlight, Headline, or Quote independently">Each Line</button>
+            </div>
+          </div>
           <button type="button" id="news-btn-reset-layout" class="btn-secondary" style="padding:3px 9px; font-size:11px;">↺ Reset Positions</button>
         </div>
       </div>
@@ -1196,10 +1200,10 @@
               <input type="text" id="news-highlight-input" class="input-styled" placeholder="Key 4-6 word hook...">
             </div>
           </div>
-          <label class="control-label" style="margin-top:8px;">📰 Main Bold Headline</label>
-          <textarea id="news-headline-input" class="textarea-styled" rows="2" placeholder="Main 2-3 line bold video headline..."></textarea>
-          <label class="control-label" style="margin-top:8px;">💬 Sub-Quote Line</label>
-          <input type="text" id="news-quote-input" class="input-styled" placeholder='"Supporting fact or quote..."'>
+          <label class="control-label" style="margin-top:8px;">📰 Main Bold Headline (2–5 Lines Supported)</label>
+          <textarea id="news-headline-input" class="textarea-styled" rows="3" placeholder="Main 2-5 line bold video headline..."></textarea>
+          <label class="control-label" style="margin-top:8px;">💬 Sub-Quote / Extra Lines</label>
+          <textarea id="news-quote-input" class="textarea-styled" rows="2" placeholder='"Supporting fact, takeaway, or extra lines..."'></textarea>
         </div>
 
         <div class="control-group">
