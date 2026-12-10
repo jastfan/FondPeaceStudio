@@ -969,12 +969,17 @@
       <!-- Column 1: Source Video, Web Research & 6 Themes -->
       <div class="panel news-col">
         <div class="panel-header">
-          <span class="panel-title">🎞️ 1. Source Video &amp; Web Research</span>
+          <span class="panel-title">🎞️ 1. Source (Link OR Video) &amp; Theme</span>
         </div>
 
-        <div class="control-group" style="border:1px solid rgba(56,189,248,0.28); background:rgba(56,189,248,0.06); padding:10px; border-radius:10px;">
+        <div id="news-source-mode-tabs" class="news-pill-row" style="gap:6px;">
+          <button type="button" class="news-mini-pill active" data-source-mode="url" style="flex:1; padding:7px 10px;">🔗 From Link / GitHub Repo</button>
+          <button type="button" class="news-mini-pill" data-source-mode="video" style="flex:1; padding:7px 10px;">📂 From Picked / Uploaded Video</button>
+        </div>
+
+        <div id="news-source-url-panel" class="control-group" style="border:1px solid rgba(56,189,248,0.28); background:rgba(56,189,248,0.06); padding:10px; border-radius:10px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
-            <label class="control-label" style="margin:0;">🔗 Generate / Research from URL, Repo or Trending</label>
+            <label class="control-label" style="margin:0;">🔗 Link, GitHub Repo or Trending Feed</label>
             <button type="button" id="news-btn-uiux18" class="brand-preset-btn" style="padding:3px 7px; font-size:10.5px;"
               title="Load All 18 UI/UX Design Tower Pack">🏢 18 UI/UX Pack</button>
           </div>
@@ -996,8 +1001,8 @@
             placeholder="GitHub URL/owner-repo OR Website URL (e.g. falconspido.com)">
 
           <div style="display:flex; gap:6px; margin-top:7px;">
-            <select id="news-url-engine" class="select-styled" style="flex:1;" title="Engine used to generate base reel from URL">
-              <option value="classic">🖥️ Classic Default</option>
+            <select id="news-url-engine" class="select-styled" style="flex:1;" title="Engine used when creating video from link">
+              <option value="classic" selected>🖥️ Classic Default (Browser Scroll)</option>
               <option value="carrera3d">✨ 3D Tactile Desk</option>
               <option value="cinema3d_phone">📱 3D Phone Stage</option>
               <option value="cabinet_3d">🏢 3D Glass Tower</option>
@@ -1005,7 +1010,7 @@
               <option value="printfilm">🎞️ 35mm PrintFilm</option>
               <option value="dramaclaw">🎭 Manga DramaClaw</option>
               <option value="aseprite_retro">🕹️ Pixel CRT</option>
-              <option value="editorial" selected>📜 Claude Editorial</option>
+              <option value="editorial">📜 Claude Editorial</option>
               <option value="stickman">✏️ Whiteboard</option>
               <option value="carousel3d">🧊 Ivory 3D</option>
               <option value="cyber">🖤 Cyber</option>
@@ -1016,7 +1021,7 @@
             </select>
           </div>
 
-          <details open style="margin-top:8px; border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:8px; background:rgba(15,23,42,0.42);">
+          <details style="margin-top:8px; border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:8px; background:rgba(15,23,42,0.42);">
             <summary style="cursor:pointer; font-size:11.5px; font-weight:700; color:#bae6fd; user-select:none;">🎙️ Voice (Awaj), Mascot, FX, Caption &amp; Spoken Script Settings</summary>
             <div class="studio-grid-2" style="margin-top:8px; gap:6px;">
               <div>
@@ -1108,10 +1113,11 @@
           </details>
 
           <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">
-            <button type="button" id="news-btn-url-render" class="btn-primary" style="flex:1; min-width:150px;"
-              title="Research link + Generate base video with full voice & visual engine and auto-load here">🚀 Generate Video + Auto-Fill</button>
-            <button type="button" id="news-btn-url-research" class="btn-secondary"
-              title="Only fetch GitHub/Website info & photos into overlays without rendering base video">🔍 Research Only</button>
+            <button type="button" id="news-btn-url-research" class="btn-primary" style="flex:1;"
+              title="Fetch GitHub/Website info & photos into News overlays & preview">🔍 Research Link &amp; Fill Overlays</button>
+          </div>
+          <div style="font-size:10.5px; color:#94a3b8; margin-top:6px;">
+            Right side par <strong>🚀 Render Final HD Reel</strong> dabane par pehle is Link ka Video banega aur automatic News Overlays lag kar ready hoga.
           </div>
           <div id="news-url-prog-box" style="display:none; margin-top:8px;">
             <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted); margin-bottom:4px;">
@@ -1124,10 +1130,10 @@
           </div>
         </div>
 
-        <div class="control-group">
+        <div id="news-source-video-panel" class="control-group" style="display:none;">
           <label class="control-label">📂 Pick Video (Downloads / Output)</label>
           <select id="news-local-video-select" class="select-styled">
-            <option value="">Select video from Downloads...</option>
+            <option value="">-- Select Video (none loaded) --</option>
           </select>
           <div style="display:flex; gap:8px; margin-top:8px; align-items:center;">
             <label class="btn-secondary" style="cursor:pointer; flex:1; text-align:center;">
@@ -1238,8 +1244,8 @@
           <span class="panel-title">📱 2. Live Stage Preview</span>
           <div style="display:flex; align-items:center; gap:6px; margin-left:auto;">
             <div id="news-preview-mode-pills" class="news-pill-row" style="gap:4px;">
-              <button type="button" class="news-mini-pill active" data-pv-mode="video" title="Show picked/uploaded video with live overlays">🎬 Video</button>
-              <button type="button" class="news-mini-pill" data-pv-mode="demo" title="Show live Engine, Desk BG & Caption Demo behind overlays">✨ Engine Demo</button>
+              <button type="button" class="news-mini-pill active" data-pv-mode="demo" title="Show live Link / Repo Browser preview behind News overlays">🔗 Link Preview</button>
+              <button type="button" class="news-mini-pill" data-pv-mode="video" title="Show picked/uploaded video with live overlays">🎬 Video</button>
             </div>
             <span id="news-active-theme-badge" class="pro-active-badge">Crimson Breaking</span>
           </div>

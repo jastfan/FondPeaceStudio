@@ -3124,7 +3124,11 @@ if (btnCopyLanUrl) {
 
   let textDragMode = 'group'; // 'group' | 'single'
   let hasCustomTextDrag = false;
+  let newsSourceMode = 'url'; // 'url' | 'video'
   let newsPreviewMode = 'auto'; // 'auto' | 'video' | 'demo'
+  let activeNewsRepoObj = null;
+  let newsTrendingItems = [];
+  let lastResearchedUrl = '';
   const DEFAULT_TEXT_POS = {
     topBanner: { x: 5.56, y: 8.44 },
     kicker: { x: 5.56, y: 63.44 },
@@ -3500,20 +3504,90 @@ if (btnCopyLanUrl) {
     });
   }
 
+  function getNewsRenderBtnIdleText() {
+    return newsSourceMode === 'url'
+      ? '🚀 Render Final HD News Reel from Link (1080×1920)'
+      : '🎬 Render 1080×1920 HD Creator Reel';
+  }
+
+  function _buildNewsDemoCardData() {
+    const rawUrl = (urlInp && urlInp.value ? urlInp.value.trim() : '');
+    const repo = activeNewsRepoObj;
+    const isGitHubUrl = /^https?:\/\/(www\.)?github\.com\/[^/\s]+\/[^/\s]+/i.test(rawUrl) || /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(rawUrl);
+    if (repo && ((repo.url || repo.name || '').toLowerCase() === rawUrl.toLowerCase() || !rawUrl)) {
+      const isWeb = repo.source_type === 'website';
+      const u = repo.url || (isWeb ? `https://${repo.name}` : `https://github.com/${repo.name}`);
+      const shortName = isWeb ? (repo.title || repo.name) : String(repo.name || '').split('/').pop();
+      return {
+        isWeb,
+        tabName: `${shortName || 'Preview'} · Showcase`,
+        barText: isWeb ? `🌐 ${u}` : `🔒 Comment "${String(shortName || 'REPO').toUpperCase().slice(0, 12)}" for link · falconspido.com`,
+        title: shortName || repo.name || 'Trending Repo',
+        desc: repo.description || 'Featured open-source tool & walkthrough.',
+        badge1: isWeb ? `🌐 ${repo.domain || repo.name}` : `★ ${repo.total_stars || 'Trending'}`,
+        badge2: isWeb ? (repo.badge_label || 'Live Web') : (repo.stars_today || 'Today'),
+        badge3: repo.language || (isWeb ? 'Website' : 'Code'),
+        cmdText: isWeb ? `🌐 ${u}` : `$ git clone ${u}.git`,
+      };
+    }
+    if (!rawUrl) {
+      return {
+        isWeb: false,
+        tabName: 'GitHub / Link · Showcase',
+        barText: '🔒 Pick Trending or Enter URL · falconspido.com',
+        title: 'Pick Trending or Paste URL',
+        desc: 'Enter any GitHub repo or Website URL on the left to preview & build a 1080×1920 News Reel.',
+        badge1: '★ GitHub / Web',
+        badge2: 'Live Research',
+        badge3: 'Auto Script',
+        cmdText: '$ git clone https://github.com/owner/repo.git',
+      };
+    }
+    if (isGitHubUrl) {
+      const cleaned = rawUrl.replace(/^https?:\/\/(www\.)?github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
+      const parts = cleaned.split('/').slice(0, 2);
+      const slug = parts.join('/');
+      const shortName = parts[parts.length - 1] || slug;
+      return {
+        isWeb: false,
+        tabName: `${shortName} · GitHub`,
+        barText: `🔒 Comment "${shortName.toUpperCase().slice(0, 12)}" for link · falconspido.com`,
+        title: slug,
+        desc: (headlineInp && headlineInp.value.trim()) || `Live repository walkthrough & breakdown for ${slug}.`,
+        badge1: '★ GitHub Repo',
+        badge2: 'Live Fetch',
+        badge3: 'Open Source',
+        cmdText: `$ git clone https://github.com/${slug}.git`,
+      };
+    }
+    const cleanWeb = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+    let host = rawUrl.replace(/^https?:\/\/(www\.)?/i, '').split('/')[0];
+    return {
+      isWeb: true,
+      tabName: `${host} · Website`,
+      barText: `🌐 ${cleanWeb}`,
+      title: host || cleanWeb,
+      desc: (headlineInp && headlineInp.value.trim()) || `Live webpage showcase & commentary for ${host}.`,
+      badge1: `🌐 ${host}`,
+      badge2: 'Live Web',
+      badge3: 'Website',
+      cmdText: `🌐 ${cleanWeb}`,
+    };
+  }
+
   function updateNewsStageDemo() {
     if (!liveStage) return;
     const ratioVal = urlRatioSel ? urlRatioSel.value : '9:16';
     const showDemo = newsPreviewMode === 'demo' || (newsPreviewMode === 'auto' && !currentVideoPath);
     if (phoneFrame) phoneFrame.classList.toggle('ratio-square', showDemo && ratioVal === '1:1');
 
-    const engKey = urlEngineSel ? urlEngineSel.value : 'editorial';
+    const engKey = urlEngineSel ? urlEngineSel.value : 'classic';
     const bgKey = urlBgSel ? urlBgSel.value : 'claude-paper';
     const capKeyRaw = urlCapStyleSel ? urlCapStyleSel.value : 'hormozi-classic';
     const capKey = CAPTION_PREVIEW_SPECS[capKeyRaw] ? capKeyRaw : 'hormozi-classic';
     const capSpec = CAPTION_PREVIEW_SPECS[capKey];
     const langVal = urlLangSel ? urlLangSel.value : 'english';
     const voiceVal = urlVoiceSel ? urlVoiceSel.value : 'Puck';
-    const targetTxt = (urlInp && urlInp.value.trim()) || 'Select Trending or Enter URL';
     if (previewModePillsWrap) {
       previewModePillsWrap.querySelectorAll('[data-pv-mode]').forEach((b) => {
         const m = b.getAttribute('data-pv-mode');
@@ -3524,9 +3598,8 @@ if (btnCopyLanUrl) {
       demoStage.style.display = showDemo ? 'flex' : 'none';
       if (showDemo) {
         demoStage.style.background = STAGE_BG_SPECS[bgKey] || STAGE_BG_SPECS['claude-paper'];
-        const engLabel = ENGINE_BADGE_LABELS[engKey] || '✨ STUDIO ENGINE';
-        const cardStage = document.querySelector(`.pro-format-card[data-engine="${engKey}"] .pro-mini-stage`);
-        const miniStageHtml = cardStage ? cardStage.outerHTML : '';
+        const engLabel = ENGINE_BADGE_LABELS[engKey] || '🖥️ CLASSIC DEFAULT';
+        const info = _buildNewsDemoCardData();
         const capCss = `background:${capSpec.bg};border:${capSpec.border};border-radius:${capSpec.borderRadius};box-shadow:${capSpec.shadow};font-family:${capSpec.fontFamily};font-weight:${capSpec.fontWeight};font-style:${capSpec.fontStyle};text-transform:${capSpec.textTransform};color:${capSpec.color};text-shadow:${capSpec.textShadow};`;
         const hlCss = capSpec.hlStyle || `color:${capSpec.hlColor};`;
         demoStage.innerHTML = `
@@ -3534,8 +3607,23 @@ if (btnCopyLanUrl) {
             <span class="news-demo-engine-pill">${escapeHtml(engLabel)}</span>
             <span class="news-demo-engine-pill" style="border-color:rgba(168,85,247,0.45);">🎙️ ${escapeHtml(voiceVal)} · ${escapeHtml(langVal)}</span>
           </div>
-          <div class="news-demo-target-bar" title="${escapeHtml(targetTxt)}">🔗 ${escapeHtml(targetTxt)}</div>
-          ${miniStageHtml}
+          <div class="news-demo-browser">
+            <div class="news-demo-browser-top">
+              <span style="display:inline-flex;gap:3px;"><i style="width:5px;height:5px;border-radius:50%;background:#ff5f56;display:inline-block;"></i><i style="width:5px;height:5px;border-radius:50%;background:#ffbd2e;display:inline-block;"></i><i style="width:5px;height:5px;border-radius:50%;background:#27c93f;display:inline-block;"></i></span>
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(info.tabName)}</span>
+            </div>
+            <div class="news-demo-browser-url">${escapeHtml(info.barText)}</div>
+            <div class="news-demo-browser-body">
+              <div class="news-demo-repo-title">${escapeHtml(info.title)}</div>
+              <div class="news-demo-pills">
+                <span style="background:#238636;">${escapeHtml(info.badge1)}</span>
+                <span style="background:#1f6feb;">${escapeHtml(info.badge2)}</span>
+                <span style="background:#30363d;">${escapeHtml(info.badge3)}</span>
+              </div>
+              <div class="news-demo-repo-desc">${escapeHtml(info.desc)}</div>
+              <div class="news-demo-cmd">${escapeHtml(info.cmdText)}</div>
+            </div>
+          </div>
           <div class="news-demo-cap-wrap">
             <span class="news-demo-cap-pill" style="${capCss}">YOUR <span style="${hlCss}">AI REEL</span></span>
           </div>
@@ -3618,7 +3706,7 @@ if (btnCopyLanUrl) {
     });
   }
 
-  function setSelectedVideo(pathStr, labelText = '', autoLoadStream = true) {
+  function setSelectedVideo(pathStr, labelText = '', autoLoadStream = true, switchSourceTab = false) {
     currentVideoPath = pathStr || '';
     if (!currentVideoPath) {
       newsPreviewMode = 'demo';
@@ -3631,6 +3719,20 @@ if (btnCopyLanUrl) {
       syncNewsVideoTransport();
       updateLivePreview();
       return;
+    }
+    if (switchSourceTab) {
+      newsSourceMode = 'video';
+      const urlPanel = document.getElementById('news-source-url-panel');
+      const vidPanel = document.getElementById('news-source-video-panel');
+      const srcTabs = document.getElementById('news-source-mode-tabs');
+      if (urlPanel) urlPanel.style.display = 'none';
+      if (vidPanel) vidPanel.style.display = 'block';
+      if (srcTabs) {
+        srcTabs.querySelectorAll('[data-source-mode]').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-source-mode') === 'video');
+        });
+      }
+      if (btnRenderNews && !btnRenderNews.disabled) btnRenderNews.textContent = getNewsRenderBtnIdleText();
     }
     newsPreviewMode = 'video';
     const newsView = document.getElementById('news-studio-view');
@@ -3660,7 +3762,7 @@ if (btnCopyLanUrl) {
       renderThemeCards();
 
       const prevVal = preserveSelection ? (currentVideoPath || localSel.value) : '';
-      localSel.innerHTML = '<option value="">Select video from Downloads / Output...</option>';
+      localSel.innerHTML = '<option value="">-- Select Video (none loaded) --</option>';
       (data.local_videos || []).forEach(v => {
         const opt = document.createElement('option');
         opt.value = v.path;
@@ -3669,9 +3771,8 @@ if (btnCopyLanUrl) {
       });
       if (prevVal && Array.from(localSel.options).some(o => o.value === prevVal)) {
         localSel.value = prevVal;
-      } else if (!currentVideoPath && data.local_videos && data.local_videos.length) {
-        localSel.value = data.local_videos[0].path;
-        setSelectedVideo(data.local_videos[0].path, data.local_videos[0].name);
+      } else {
+        localSel.value = '';
       }
       if (wmInp && !wmInp.value.trim()) wmInp.value = data.default_watermark || 'falconspido.com';
       updateLivePreview();
@@ -3682,7 +3783,7 @@ if (btnCopyLanUrl) {
 
   localSel.addEventListener('change', () => {
     const opt = localSel.options[localSel.selectedIndex];
-    setSelectedVideo(localSel.value, opt ? opt.textContent : '');
+    setSelectedVideo(localSel.value, opt ? opt.textContent : '', true, Boolean(localSel.value));
   });
 
   if (btnRefresh) btnRefresh.addEventListener('click', () => loadNewsMeta(true));
@@ -3704,7 +3805,7 @@ if (btnCopyLanUrl) {
           opt.textContent = `[Uploaded] ${data.name}`;
           localSel.appendChild(opt);
           localSel.value = data.path;
-          setSelectedVideo(data.path, data.name);
+          setSelectedVideo(data.path, data.name, true, true);
         }
       } catch (err) {
         alert('Upload failed: ' + err.message);
@@ -3886,10 +3987,46 @@ if (btnCopyLanUrl) {
     });
   }
 
+  const srcModeTabs = document.getElementById('news-source-mode-tabs');
+  const srcUrlPanel = document.getElementById('news-source-url-panel');
+  const srcVideoPanel = document.getElementById('news-source-video-panel');
+
+  function setNewsSourceMode(mode) {
+    newsSourceMode = mode === 'video' ? 'video' : 'url';
+    if (srcModeTabs) {
+      srcModeTabs.querySelectorAll('[data-source-mode]').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-source-mode') === newsSourceMode);
+      });
+    }
+    if (srcUrlPanel) srcUrlPanel.style.display = newsSourceMode === 'url' ? 'block' : 'none';
+    if (srcVideoPanel) srcVideoPanel.style.display = newsSourceMode === 'video' ? 'block' : 'none';
+    if (newsSourceMode === 'url') {
+      newsPreviewMode = 'demo';
+      if (srcPlayer) srcPlayer.pause();
+    } else {
+      newsPreviewMode = currentVideoPath ? 'video' : 'demo';
+      if (newsPreviewMode === 'video' && srcPlayer) safePlayVideo(srcPlayer);
+    }
+    if (btnRenderNews && !btnRenderNews.disabled) {
+      btnRenderNews.textContent = getNewsRenderBtnIdleText();
+    }
+    updateLivePreview();
+  }
+
+  if (srcModeTabs) {
+    srcModeTabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-source-mode]');
+      if (!btn) return;
+      setNewsSourceMode(btn.getAttribute('data-source-mode'));
+    });
+  }
+  setNewsSourceMode('url');
+
   function populateNewsTrendingSelect(list) {
+    newsTrendingItems = Array.isArray(list) ? list : [];
     if (!newsTrendSel) return;
     newsTrendSel.innerHTML = '<option value="">🔥 Pick from Trending Hub...</option>';
-    (list || []).forEach((item, idx) => {
+    newsTrendingItems.forEach((item, idx) => {
       const opt = document.createElement('option');
       const targetVal = item.source_type === 'website'
         ? (item.url || item.name)
@@ -3901,6 +4038,17 @@ if (btnCopyLanUrl) {
       opt.textContent = `#${idx + 1} ${title}${meta ? ` (${meta})` : ''}`;
       newsTrendSel.appendChild(opt);
     });
+    if (newsTrendingItems.length && urlInp && !urlInp.value.trim()) {
+      const first = newsTrendingItems[0];
+      const firstVal = first.source_type === 'website' ? (first.url || first.name) : (first.url || first.name);
+      if (firstVal) {
+        activeNewsRepoObj = first;
+        newsTrendSel.value = firstVal;
+        urlInp.value = firstVal;
+        if (urlScriptModeSel) urlScriptModeSel.value = first.source_type === 'website' ? 'promo' : 'repo';
+        updateNewsStageDemo();
+      }
+    }
   }
 
   async function loadNewsTrendingFeed(source = 'github', forceRefresh = false) {
@@ -3946,6 +4094,7 @@ if (btnCopyLanUrl) {
     newsTrendSel.addEventListener('change', () => {
       const val = newsTrendSel.value;
       if (!val) return;
+      activeNewsRepoObj = newsTrendingItems.find(it => (it.url || it.name) === val) || null;
       if (urlInp) urlInp.value = val;
       const selOpt = newsTrendSel.options[newsTrendSel.selectedIndex];
       const st = selOpt && selOpt.dataset ? selOpt.dataset.sourceType : 'github';
@@ -3956,10 +4105,11 @@ if (btnCopyLanUrl) {
   }
   if (btnNewsUiux18) {
     btnNewsUiux18.addEventListener('click', () => {
+      activeNewsRepoObj = null;
       if (urlInp) urlInp.value = 'studio/uiux-18-craft';
       if (urlEngineSel) urlEngineSel.value = 'cabinet_3d';
       if (urlScriptModeSel) urlScriptModeSel.value = 'repo';
-      runNewsUrlFlow(false);
+      runNewsUrlResearchOnly();
     });
   }
 
@@ -4019,7 +4169,6 @@ if (btnCopyLanUrl) {
     });
   }
 
-  const btnUrlRender = document.getElementById('news-btn-url-render');
   const btnUrlResearch = document.getElementById('news-btn-url-research');
   const urlProgBox = document.getElementById('news-url-prog-box');
   const urlProgFill = document.getElementById('news-url-prog-fill');
@@ -4034,132 +4183,67 @@ if (btnCopyLanUrl) {
     if (urlProgText) urlProgText.textContent = msg || '';
   }
 
-  async function runNewsUrlFlow(generateVideo) {
+  async function researchNewsUrlIntoOverlays(rawUrl, overwriteEdited = true) {
+    const res = await fetch('/api/news-creator/research-url', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        url_or_repo: rawUrl,
+        video_path: '',
+        credit_handle: creditInp ? creditInp.value : '',
+        watermark_text: wmInp ? wmInp.value : 'falconspido.com',
+      })
+    });
+    const rData = await parseApiJson(res);
+    lastResearchedUrl = rawUrl;
+    if (overwriteEdited) {
+      applyNewsAnalyzeData(rData, { fillTopic: true });
+    } else {
+      if (rData.topic_summary && topicInp && !topicInp.value.trim()) topicInp.value = rData.topic_summary;
+      if (rData.credit_handle && creditInp && !creditInp.value.trim()) creditInp.value = rData.credit_handle;
+      if (rData.kicker_text && kickerInp && kickerInp.dataset.userEdited !== '1') kickerInp.value = rData.kicker_text;
+      if (rData.highlight_headline && highlightInp && highlightInp.dataset.userEdited !== '1' && !highlightInp.value.trim()) highlightInp.value = rData.highlight_headline;
+      if (rData.main_headline && headlineInp && headlineInp.dataset.userEdited !== '1' && !headlineInp.value.trim()) headlineInp.value = rData.main_headline;
+      if (rData.sub_quote && quoteInp && quoteInp.dataset.userEdited !== '1' && !quoteInp.value.trim()) quoteInp.value = rData.sub_quote;
+      if (rData.caption_full && capTextarea && !capTextarea.value.trim()) capTextarea.value = rData.caption_full;
+      if ((!suggestedImages.length || !currentInsetUrl) && Array.isArray(rData.suggested_images) && rData.suggested_images.length) {
+        suggestedImages = [...rData.suggested_images].slice(0, 8);
+        currentInsetUrl = rData.selected_inset || suggestedImages[0] || '';
+        if (insetUrlInp && currentInsetUrl && !currentInsetUrl.startsWith('data:')) insetUrlInp.value = currentInsetUrl;
+        renderInsetThumbs();
+      }
+      updateLivePreview();
+    }
+    return rData;
+  }
+
+  async function runNewsUrlResearchOnly() {
     const rawUrl = (urlInp && urlInp.value ? urlInp.value : '').trim();
     if (!rawUrl) {
       alert('Please enter a GitHub repo, website URL, or link first.');
       if (urlInp) urlInp.focus();
       return;
     }
-    const origRenderTxt = btnUrlRender ? btnUrlRender.textContent : '';
     const origResearchTxt = btnUrlResearch ? btnUrlResearch.textContent : '';
-    if (btnUrlRender) btnUrlRender.disabled = true;
-    if (btnUrlResearch) btnUrlResearch.disabled = true;
-    if (generateVideo && btnUrlRender) btnUrlRender.textContent = '⏳ Researching & Rendering...';
-    if (!generateVideo && btnUrlResearch) btnUrlResearch.textContent = '⏳ Fetching URL...';
-
+    if (btnUrlResearch) {
+      btnUrlResearch.disabled = true;
+      btnUrlResearch.textContent = '⏳ Fetching URL...';
+    }
     try {
-      setNewsUrlProgress(10, 'Researching GitHub / Website link & auto-filling News overlays...');
-      const res = await fetch('/api/news-creator/research-url', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          url_or_repo: rawUrl,
-          video_path: generateVideo ? '' : currentVideoPath,
-          credit_handle: creditInp ? creditInp.value : '',
-          watermark_text: wmInp ? wmInp.value : 'falconspido.com',
-        })
-      });
-      const rData = await parseApiJson(res);
-      applyNewsAnalyzeData(rData, { fillTopic: true });
-
-      if (!generateVideo) {
-        setNewsUrlProgress(100, `Loaded research from ${rData.repo_name || rawUrl}!`);
-        return;
-      }
-
-      const urlEngine = urlEngineSel ? urlEngineSel.value : 'editorial';
-      const urlLang = urlLangSel ? urlLangSel.value : 'english';
-      const wmVal = (wmInp && wmInp.value.trim()) ? wmInp.value.trim() : 'falconspido.com';
-      const promoVal = (urlPromoInp && urlPromoInp.value.trim()) ? urlPromoInp.value.trim() : wmVal;
-      const customVoScript = (urlScriptInp && urlScriptInp.value.trim()) ? urlScriptInp.value.trim() : null;
-
-      setNewsUrlProgress(18, `Starting base reel (${urlEngine} · ${urlVoiceSel ? urlVoiceSel.value : 'Puck'}) for ${rData.repo_name || rawUrl}...`);
-      const startRes = await fetch('/api/render', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...buildStudioSettingsPayload(),
-          repo_name: rData.repo_name || rawUrl,
-          source_type: rData.source_type || null,
-          visual_engine: urlEngine,
-          script_lang: urlLang,
-          voice_name: urlVoiceSel ? urlVoiceSel.value : 'Puck',
-          emotion_style: urlEmotionSel ? urlEmotionSel.value : 'high-energy viral storytelling',
-          mascot_mode: urlMascotSel ? urlMascotSel.value : 'auto',
-          fx_preset: urlFxSel ? urlFxSel.value : 'auto',
-          bg_theme: urlBgSel ? urlBgSel.value : 'claude-paper',
-          caption_style: urlCapStyleSel ? urlCapStyleSel.value : 'hormozi-classic',
-          cut_pace: urlCutPaceSel ? urlCutPaceSel.value : 'balanced',
-          aspect_ratio: urlRatioSel ? urlRatioSel.value : '9:16',
-          scroll_speed: urlScrollInp ? parseFloat(urlScrollInp.value) : 28,
-          script_mode: urlScriptModeSel ? urlScriptModeSel.value : (rData.source_type === 'website' ? 'promo' : 'repo'),
-          promo_url: promoVal,
-          brand_text: wmVal,
-          audio_fx: urlAudioFxChk ? Boolean(urlAudioFxChk.checked) : true,
-          enhance_assets: urlEnhanceChk ? Boolean(urlEnhanceChk.checked) : true,
-          sync_to_downloads: urlSyncDlChk ? Boolean(urlSyncDlChk.checked) : false,
-          custom_script: customVoScript,
-        })
-      });
-      const startData = await parseApiJson(startRes);
-      if (!startData.success) {
-        throw new Error(startData.message || 'Could not start base video generation.');
-      }
-
-      while (true) {
-        await new Promise(r => setTimeout(r, 1200));
-        const pRes = await fetch(`/api/progress?t=${Date.now()}`, { cache: 'no-store' });
-        const pData = await parseApiJson(pRes);
-        const rawPct = Number(pData.percentage) || 0;
-        setNewsUrlProgress(Math.max(18, rawPct), pData.message || 'Rendering base video...');
-        if (pData.status === 'completed') {
-          const videoFilename = (pData.result && pData.result.video_filename) || '';
-          if (pData.result && pData.result.voiceover_script && urlScriptInp && !urlScriptInp.value.trim()) {
-            urlScriptInp.value = pData.result.voiceover_script;
-          }
-          await loadNewsMeta(false);
-          let chosenPath = '';
-          if (videoFilename && localSel) {
-            const matchedOpt = Array.from(localSel.options).find(o =>
-              o.value.endsWith('/' + videoFilename) ||
-              o.value.endsWith('\\' + videoFilename) ||
-              o.value === videoFilename
-            );
-            if (matchedOpt) {
-              chosenPath = matchedOpt.value;
-              localSel.value = chosenPath;
-            } else {
-              chosenPath = `output/${videoFilename}`;
-            }
-          }
-          if (chosenPath) {
-            setSelectedVideo(chosenPath, videoFilename || chosenPath, true);
-          }
-          updateLivePreview();
-          setNewsUrlProgress(100, `✅ Base video (${videoFilename || 'ready'}) loaded! Now tweak & render HD Reel.`);
-          break;
-        }
-        if (pData.status === 'failed') {
-          throw new Error(pData.error || pData.message || 'Base video render failed.');
-        }
-      }
+      setNewsUrlProgress(25, 'Researching GitHub / Website link & auto-filling News overlays...');
+      const rData = await researchNewsUrlIntoOverlays(rawUrl, true);
+      setNewsUrlProgress(100, `Loaded ${rData.repo_name || rawUrl} into Preview & Overlays!`);
     } catch (err) {
       setNewsUrlProgress(0, 'Failed: ' + (err && err.message ? err.message : err));
-      alert('URL Action failed: ' + (err && err.message ? err.message : err));
+      alert('URL Research failed: ' + (err && err.message ? err.message : err));
     } finally {
-      if (btnUrlRender) {
-        btnUrlRender.disabled = false;
-        btnUrlRender.textContent = origRenderTxt;
-      }
       if (btnUrlResearch) {
         btnUrlResearch.disabled = false;
         btnUrlResearch.textContent = origResearchTxt;
       }
     }
   }
-  if (btnUrlRender) btnUrlRender.addEventListener('click', () => runNewsUrlFlow(true));
-  if (btnUrlResearch) btnUrlResearch.addEventListener('click', () => runNewsUrlFlow(false));
+  if (btnUrlResearch) btnUrlResearch.addEventListener('click', runNewsUrlResearchOnly);
 
   [wmInp, wmBgColorInp, topBannerInp, kickerInp, highlightInp, headlineInp, quoteInp].forEach(el => {
     if (el) el.addEventListener('input', () => {
@@ -4461,7 +4545,67 @@ if (btnCopyLanUrl) {
     });
   }
 
-  function pollNewsProgress() {
+  async function submitNewsCreatorComposite(targetVideoPath, pctOffset = 0, pctSpan = 100) {
+    const res = await fetch('/api/news-creator/render', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        video_path: targetVideoPath,
+        theme_id: currentThemeId,
+        watermark_text: wmInp ? wmInp.value : 'falconspido.com',
+        show_watermark: !showWmChk || showWmChk.checked,
+        watermark_pos: wmPosSel ? wmPosSel.value : 'top-right',
+        watermark_bg_style: getSelectedWmBgStyle(),
+        watermark_logo_url: currentWmLogoUrl,
+        watermark_x_pct: wmXPct,
+        watermark_y_pct: wmYPct,
+        watermark_scale: wmScale,
+        top_banner_text: topBannerInp ? topBannerInp.value : '',
+        top_banner_x_pct: textPositions.topBanner.x,
+        top_banner_y_pct: textPositions.topBanner.y,
+        kicker_text: kickerInp ? kickerInp.value : '',
+        kicker_x_pct: textPositions.kicker.x,
+        kicker_y_pct: textPositions.kicker.y,
+        highlight_headline: highlightInp ? highlightInp.value : '',
+        highlight_x_pct: textPositions.highlight.x,
+        highlight_y_pct: textPositions.highlight.y,
+        main_headline: headlineInp ? headlineInp.value : '',
+        headline_x_pct: textPositions.headline.x,
+        headline_y_pct: textPositions.headline.y,
+        sub_quote: quoteInp ? quoteInp.value : '',
+        quote_x_pct: textPositions.quote.x,
+        quote_y_pct: textPositions.quote.y,
+        credit_handle: creditInp ? creditInp.value : '',
+        caption_full: capTextarea ? capTextarea.value : '',
+        inset_image_url: currentInsetUrl,
+        show_inset: !showInsetChk || showInsetChk.checked,
+        inset_shape: insetShape,
+        inset_x_pct: insetXPct,
+        inset_y_pct: insetYPct,
+        inset_size_px: insetSizePx,
+        arrow_style: arrowStyle,
+        arrow_x_pct: arrowXPct,
+        arrow_y_pct: arrowYPct,
+        arrow_rotate: arrowRotate,
+        arrow_scale: arrowScale,
+        arrow_flip: arrowFlip,
+        arrow_curve: arrowCurve,
+        fit_mode: fitSel ? fitSel.value : 'cover',
+        sync_to_downloads: Boolean(syncDlChk && syncDlChk.checked),
+        voice_mode: reelVoiceModeSel ? reelVoiceModeSel.value : 'keep_original',
+        voice_name: reelVoiceSel ? reelVoiceSel.value : (urlVoiceSel ? urlVoiceSel.value : 'Puck'),
+        emotion_style: reelEmotionSel ? reelEmotionSel.value : (urlEmotionSel ? urlEmotionSel.value : 'high-energy viral storytelling'),
+        voiceover_text: (reelVoTextInp && reelVoTextInp.value.trim()) ? reelVoTextInp.value.trim() : ((urlScriptInp && urlScriptInp.value.trim()) ? urlScriptInp.value.trim() : ''),
+      })
+    });
+    const data = await parseApiJson(res);
+    if (!data.success) {
+      throw new Error(data.message || 'Could not start HD News Reel render');
+    }
+    pollNewsProgress(pctOffset, pctSpan);
+  }
+
+  function pollNewsProgress(pctOffset = 0, pctSpan = 100) {
     if (newsPollInterval) {
       clearInterval(newsPollInterval);
       newsPollInterval = null;
@@ -4470,7 +4614,8 @@ if (btnCopyLanUrl) {
       try {
         const res = await fetch(`/api/news-creator/progress?t=${Date.now()}`, { cache: 'no-store' });
         const data = await parseApiJson(res);
-        const pct = data.percentage || 0;
+        const rawPct = data.percentage || 0;
+        const pct = Math.round(pctOffset + (rawPct / 100) * pctSpan);
         if (progFill) progFill.style.width = `${pct}%`;
         if (progPct) progPct.textContent = `${pct}%`;
         if (progDet) progDet.textContent = data.message || 'Compositing...';
@@ -4481,7 +4626,7 @@ if (btnCopyLanUrl) {
           if (progStep) progStep.textContent = '🎉 Ready!';
           if (btnRenderNews) {
             btnRenderNews.disabled = false;
-            btnRenderNews.textContent = '🎬 Render 1080×1920 HD Creator Reel';
+            btnRenderNews.textContent = getNewsRenderBtnIdleText();
           }
           if (data.result && data.result.video_filename) {
             const url = `/output/${data.result.video_filename}?t=${Date.now()}`;
@@ -4501,7 +4646,7 @@ if (btnCopyLanUrl) {
           newsPollInterval = null;
           if (btnRenderNews) {
             btnRenderNews.disabled = false;
-            btnRenderNews.textContent = '🎬 Render 1080×1920 HD Creator Reel';
+            btnRenderNews.textContent = getNewsRenderBtnIdleText();
           }
           alert('Render Error: ' + (data.error || 'Unknown error'));
         }
@@ -4513,82 +4658,138 @@ if (btnCopyLanUrl) {
 
   if (btnRenderNews) {
     btnRenderNews.addEventListener('click', async () => {
-      if (!currentVideoPath) {
-        alert('Pehle Downloads me se koi video choose karein ya upload karein.');
+      if (newsSourceMode === 'video') {
+        if (!currentVideoPath) {
+          alert('Pehle video select ya upload karein, ya upar "From Link / GitHub Repo" tab select karein.');
+          return;
+        }
+        btnRenderNews.disabled = true;
+        btnRenderNews.textContent = '⏳ Rendering HD 1080×1920 Reel...';
+        if (progCard) progCard.style.display = 'block';
+        if (outBox) outBox.style.display = 'none';
+        if (progStep) progStep.textContent = 'Compositing HD News Reel...';
+        if (progFill) progFill.style.width = '5%';
+        if (progPct) progPct.textContent = '5%';
+        try {
+          await submitNewsCreatorComposite(currentVideoPath);
+        } catch (err) {
+          alert('Render failed: ' + (err && err.message ? err.message : err));
+          btnRenderNews.disabled = false;
+          btnRenderNews.textContent = getNewsRenderBtnIdleText();
+        }
         return;
       }
+
+      const rawUrl = (urlInp && urlInp.value ? urlInp.value : '').trim();
+      if (!rawUrl) {
+        alert('Pehle GitHub repo ya Website URL enter karein (ya Trending hub se select karein).');
+        if (urlInp) urlInp.focus();
+        return;
+      }
+
       btnRenderNews.disabled = true;
-      btnRenderNews.textContent = '⏳ Rendering HD 1080×1920 Reel...';
+      btnRenderNews.textContent = '⏳ Step 1/2: Building Link Video...';
       if (progCard) progCard.style.display = 'block';
       if (outBox) outBox.style.display = 'none';
-      if (progFill) progFill.style.width = '5%';
-      if (progPct) progPct.textContent = '5%';
+      if (progStep) progStep.textContent = 'Step 1/2: Building Base Link Video...';
+      if (progFill) progFill.style.width = '6%';
+      if (progPct) progPct.textContent = '6%';
+      if (progDet) progDet.textContent = `Preparing ${rawUrl}...`;
 
       try {
-        const res = await fetch('/api/news-creator/render', {
+        let rData = { repo_name: rawUrl, source_type: activeNewsRepoObj && activeNewsRepoObj.source_type ? activeNewsRepoObj.source_type : null };
+        if (lastResearchedUrl !== rawUrl) {
+          if (progDet) progDet.textContent = `Researching ${rawUrl} & filling overlays...`;
+          rData = await researchNewsUrlIntoOverlays(rawUrl, false);
+        }
+
+        const urlEngine = urlEngineSel ? urlEngineSel.value : 'classic';
+        const urlLang = urlLangSel ? urlLangSel.value : 'english';
+        const wmVal = (wmInp && wmInp.value.trim()) ? wmInp.value.trim() : 'falconspido.com';
+        const promoVal = (urlPromoInp && urlPromoInp.value.trim()) ? urlPromoInp.value.trim() : wmVal;
+        const customVoScript = (urlScriptInp && urlScriptInp.value.trim()) ? urlScriptInp.value.trim() : null;
+
+        if (progFill) progFill.style.width = '14%';
+        if (progPct) progPct.textContent = '14%';
+        if (progDet) progDet.textContent = `Rendering ${urlEngine} (${urlVoiceSel ? urlVoiceSel.value : 'Puck'}) for ${rData.repo_name || rawUrl}...`;
+
+        const startRes = await fetch('/api/render', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            video_path: currentVideoPath,
-            theme_id: currentThemeId,
-            watermark_text: wmInp ? wmInp.value : 'falconspido.com',
-            show_watermark: !showWmChk || showWmChk.checked,
-            watermark_pos: wmPosSel ? wmPosSel.value : 'top-right',
-            watermark_bg_style: getSelectedWmBgStyle(),
-            watermark_logo_url: currentWmLogoUrl,
-            watermark_x_pct: wmXPct,
-            watermark_y_pct: wmYPct,
-            watermark_scale: wmScale,
-            top_banner_text: topBannerInp ? topBannerInp.value : '',
-            top_banner_x_pct: textPositions.topBanner.x,
-            top_banner_y_pct: textPositions.topBanner.y,
-            kicker_text: kickerInp ? kickerInp.value : '',
-            kicker_x_pct: textPositions.kicker.x,
-            kicker_y_pct: textPositions.kicker.y,
-            highlight_headline: highlightInp ? highlightInp.value : '',
-            highlight_x_pct: textPositions.highlight.x,
-            highlight_y_pct: textPositions.highlight.y,
-            main_headline: headlineInp ? headlineInp.value : '',
-            headline_x_pct: textPositions.headline.x,
-            headline_y_pct: textPositions.headline.y,
-            sub_quote: quoteInp ? quoteInp.value : '',
-            quote_x_pct: textPositions.quote.x,
-            quote_y_pct: textPositions.quote.y,
-            credit_handle: creditInp ? creditInp.value : '',
-            caption_full: capTextarea ? capTextarea.value : '',
-            inset_image_url: currentInsetUrl,
-            show_inset: !showInsetChk || showInsetChk.checked,
-            inset_shape: insetShape,
-            inset_x_pct: insetXPct,
-            inset_y_pct: insetYPct,
-            inset_size_px: insetSizePx,
-            arrow_style: arrowStyle,
-            arrow_x_pct: arrowXPct,
-            arrow_y_pct: arrowYPct,
-            arrow_rotate: arrowRotate,
-            arrow_scale: arrowScale,
-            arrow_flip: arrowFlip,
-            arrow_curve: arrowCurve,
-            fit_mode: fitSel ? fitSel.value : 'cover',
-            sync_to_downloads: Boolean(syncDlChk && syncDlChk.checked),
-            voice_mode: reelVoiceModeSel ? reelVoiceModeSel.value : 'keep_original',
-            voice_name: reelVoiceSel ? reelVoiceSel.value : (urlVoiceSel ? urlVoiceSel.value : 'Puck'),
-            emotion_style: reelEmotionSel ? reelEmotionSel.value : (urlEmotionSel ? urlEmotionSel.value : 'high-energy viral storytelling'),
-            voiceover_text: (reelVoTextInp && reelVoTextInp.value.trim()) ? reelVoTextInp.value.trim() : ((urlScriptInp && urlScriptInp.value.trim()) ? urlScriptInp.value.trim() : ''),
+            ...buildStudioSettingsPayload(),
+            repo_name: rData.repo_name || rawUrl,
+            source_type: rData.source_type || null,
+            visual_engine: urlEngine,
+            script_lang: urlLang,
+            voice_name: urlVoiceSel ? urlVoiceSel.value : 'Puck',
+            emotion_style: urlEmotionSel ? urlEmotionSel.value : 'high-energy viral storytelling',
+            mascot_mode: urlMascotSel ? urlMascotSel.value : 'auto',
+            fx_preset: urlFxSel ? urlFxSel.value : 'auto',
+            bg_theme: urlBgSel ? urlBgSel.value : 'claude-paper',
+            caption_style: urlCapStyleSel ? urlCapStyleSel.value : 'hormozi-classic',
+            cut_pace: urlCutPaceSel ? urlCutPaceSel.value : 'balanced',
+            aspect_ratio: urlRatioSel ? urlRatioSel.value : '9:16',
+            scroll_speed: urlScrollInp ? parseFloat(urlScrollInp.value) : 28,
+            script_mode: urlScriptModeSel ? urlScriptModeSel.value : (rData.source_type === 'website' ? 'promo' : 'repo'),
+            promo_url: promoVal,
+            brand_text: wmVal,
+            audio_fx: urlAudioFxChk ? Boolean(urlAudioFxChk.checked) : true,
+            enhance_assets: urlEnhanceChk ? Boolean(urlEnhanceChk.checked) : true,
+            sync_to_downloads: urlSyncDlChk ? Boolean(urlSyncDlChk.checked) : false,
+            custom_script: customVoScript,
           })
         });
-        const data = await parseApiJson(res);
-        if (!data.success) {
-          alert(data.message || 'Could not start render');
-          btnRenderNews.disabled = false;
-          btnRenderNews.textContent = '🎬 Render 1080×1920 HD Creator Reel';
-          return;
+        const startData = await parseApiJson(startRes);
+        if (!startData.success) {
+          throw new Error(startData.message || 'Could not start link video render.');
         }
-        pollNewsProgress();
+
+        let generatedPath = '';
+        while (true) {
+          await new Promise(r => setTimeout(r, 1200));
+          const pRes = await fetch(`/api/progress?t=${Date.now()}`, { cache: 'no-store' });
+          const pData = await parseApiJson(pRes);
+          const rawPct = Number(pData.percentage) || 0;
+          const scaledPct = Math.round(14 + (rawPct / 100) * 51);
+          if (progFill) progFill.style.width = `${scaledPct}%`;
+          if (progPct) progPct.textContent = `${scaledPct}%`;
+          if (progDet) progDet.textContent = pData.message || 'Building base link video...';
+          if (pData.status === 'completed') {
+            const videoFilename = (pData.result && pData.result.video_filename) || '';
+            await loadNewsMeta(false);
+            if (videoFilename && localSel) {
+              const matchedOpt = Array.from(localSel.options).find(o =>
+                o.value.endsWith('/' + videoFilename) ||
+                o.value.endsWith('\\' + videoFilename) ||
+                o.value === videoFilename
+              );
+              generatedPath = matchedOpt ? matchedOpt.value : `output/${videoFilename}`;
+              if (matchedOpt) localSel.value = generatedPath;
+            }
+            if (!generatedPath && videoFilename) generatedPath = `output/${videoFilename}`;
+            if (generatedPath) setSelectedVideo(generatedPath, videoFilename || generatedPath, true, false);
+            break;
+          }
+          if (pData.status === 'failed') {
+            throw new Error(pData.error || pData.message || 'Base link video render failed.');
+          }
+        }
+
+        if (!generatedPath) {
+          throw new Error('Base video completed without an output filename.');
+        }
+
+        btnRenderNews.textContent = '⏳ Step 2/2: Compositing News Overlays...';
+        if (progStep) progStep.textContent = 'Step 2/2: Compositing 1080×1920 News Overlays...';
+        if (progFill) progFill.style.width = '68%';
+        if (progPct) progPct.textContent = '68%';
+
+        await submitNewsCreatorComposite(generatedPath, 65, 35);
       } catch (err) {
         alert('Render failed: ' + (err && err.message ? err.message : err));
         btnRenderNews.disabled = false;
-        btnRenderNews.textContent = '🎬 Render 1080×1920 HD Creator Reel';
+        btnRenderNews.textContent = getNewsRenderBtnIdleText();
       }
     });
   }
