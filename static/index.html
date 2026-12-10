@@ -972,6 +972,47 @@
           <span class="panel-title">🎞️ 1. Source Video &amp; Web Research</span>
         </div>
 
+        <div class="control-group" style="border:1px solid rgba(56,189,248,0.28); background:rgba(56,189,248,0.06); padding:10px; border-radius:10px;">
+          <label class="control-label">🔗 Generate / Research from GitHub Repo, Website or URL</label>
+          <input type="text" id="news-url-input" class="input-styled"
+            placeholder="GitHub URL/owner-repo OR Website URL (e.g. falconspido.com)">
+          <div style="display:flex; gap:6px; margin-top:7px;">
+            <select id="news-url-engine" class="select-styled" style="flex:1;" title="Engine used to generate base reel from URL">
+              <option value="classic">🖥️ Classic Default</option>
+              <option value="carrera3d">✨ 3D Tactile Desk</option>
+              <option value="cinema3d_phone">📱 3D Phone Stage</option>
+              <option value="cabinet_3d">🏢 3D Glass Tower</option>
+              <option value="onetake_map">🗺️ OneTake Transit Map</option>
+              <option value="printfilm">🎞️ 35mm PrintFilm</option>
+              <option value="dramaclaw">🎭 Manga DramaClaw</option>
+              <option value="aseprite_retro">🕹️ Pixel CRT</option>
+              <option value="editorial" selected>📜 Claude Editorial</option>
+              <option value="stickman">✏️ Whiteboard</option>
+              <option value="carousel3d">🧊 Ivory 3D</option>
+              <option value="cyber">🖤 Cyber</option>
+            </select>
+            <select id="news-url-lang" class="select-styled" style="width:110px;" title="Script & Voiceover Language">
+              <option value="english" selected>🇺🇸 English</option>
+              <option value="hinglish">🇮🇳 Hinglish</option>
+            </select>
+          </div>
+          <div style="display:flex; gap:6px; margin-top:7px; flex-wrap:wrap;">
+            <button type="button" id="news-btn-url-render" class="btn-primary" style="flex:1; min-width:150px;"
+              title="Research link + Generate base video in one step and auto-load here with News overlays">🚀 Generate Video + Auto-Fill</button>
+            <button type="button" id="news-btn-url-research" class="btn-secondary"
+              title="Only fetch GitHub/Website info & photos into overlays without rendering base video">🔍 Research Only</button>
+          </div>
+          <div id="news-url-prog-box" style="display:none; margin-top:8px;">
+            <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted); margin-bottom:4px;">
+              <span id="news-url-prog-text">Researching URL...</span>
+              <span id="news-url-prog-pct">0%</span>
+            </div>
+            <div style="width:100%; height:6px; background:rgba(255,255,255,0.1); border-radius:999px; overflow:hidden;">
+              <div id="news-url-prog-fill" style="width:0%; height:100%; background:linear-gradient(90deg,#38bdf8,#818cf8); transition:width 0.25s ease;"></div>
+            </div>
+          </div>
+        </div>
+
         <div class="control-group">
           <label class="control-label">📂 Pick Video (Downloads / Output)</label>
           <select id="news-local-video-select" class="select-styled">

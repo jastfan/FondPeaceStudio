@@ -703,6 +703,15 @@ class NewsAnalyzeRequest(BaseModel):
     preserve_exact: bool = False
 
 
+class NewsUrlResearchRequest(BaseModel):
+    url_or_repo: str
+    video_path: str = ""
+    credit_handle: str = ""
+    watermark_text: str = "falconspido.com"
+    niche: str = "Startups, Tech & Current Affairs"
+    preserve_exact: bool = False
+
+
 class NewsRenderRequest(BaseModel):
     video_path: str
     theme_id: str = "crimson_pulse"
@@ -822,6 +831,154 @@ async def news_creator_analyze(req: NewsAnalyzeRequest):
             preserve_exact=req.preserve_exact,
         )
         return {"success": True, **res}
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+def _extract_og_image_from_url(url: str) -> str:
+    """Quick best-effort meta og:image / twitter:image lookup for website URLs."""
+    try:
+        import re
+        import urllib.request
+        from urllib.parse import urljoin
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"},
+        )
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            html = resp.read(160_000).decode("utf-8", errors="ignore")
+        for pat in (
+            r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']',
+            r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image["\']',
+            r'<meta[^>]+name=["\']twitter:image["\'][^>]+content=["\']([^"\']+)["\']',
+        ):
+            m = re.search(pat, html, re.IGNORECASE)
+            if m and m.group(1).strip():
+                return urljoin(url, m.group(1).strip())
+    except Exception:
+        pass
+    return ""
+
+
+@app.post("/api/news-creator/research-url")
+async def news_creator_research_url(req: NewsUrlResearchRequest):
+    raw_target = (req.url_or_repo or "").strip()
+    if not raw_target:
+        raise HTTPException(status_code=400, detail="Please enter a GitHub repo, website URL, or link.")
+    if req.video_path:
+        rp = resolve_video_path(req.video_path)
+        if not _is_allowed_local_video(rp):
+            raise HTTPException(status_code=400, detail="Selected video path is not accessible.")
+    try:
+        import re
+        extra_imgs: List[str] = []
+        auto_credit = (req.credit_handle or "").strip()
+
+        if is_uiux_craft_stack_target(raw_target):
+            craft_info = get_craft_stack_metadata()
+            source_type = "github"
+            canonical_target = craft_info.get("name") or "studio/uiux-18-craft"
+            craft_lines = "\n".join(
+                f"{x['idx']}. {x['name']} ({x['repo']}): {x['sub']}"
+                for x in UIUX_CRAFT_18_STACK[:10]
+            )
+            topic_summary = (
+                f"{canonical_target}: {craft_info.get('description', '')}\n\n"
+                f"Top Included UI/UX Repos:\n{craft_lines}"
+            )
+        elif is_github_repo_input(raw_target):
+            source_type = "github"
+            readme, repo_info = await asyncio.gather(
+                asyncio.to_thread(fetch_repo_readme, raw_target),
+                asyncio.to_thread(fetch_repo_metadata, raw_target),
+            )
+            canonical_target = repo_info.get("name") or raw_target
+            desc = repo_info.get("description") or ""
+            stars = repo_info.get("total_stars") or ""
+            forks = repo_info.get("total_forks") or ""
+            lang = repo_info.get("language") or ""
+            homepage = repo_info.get("homepage") or ""
+            repo_url = repo_info.get("url") or f"https://github.com/{canonical_target}"
+            avatar = (repo_info.get("avatar_url") or "").strip()
+            if avatar.startswith("http"):
+                extra_imgs.append(avatar)
+            if "/" in canonical_target:
+                extra_imgs.append(f"https://opengraph.githubassets.com/1/{canonical_target}")
+                if not auto_credit:
+                    auto_credit = f"@{canonical_target.split('/')[0]}"
+
+            clean_readme = re.sub(r"<[^>]+>", " ", readme or "")
+            clean_readme = re.sub(r"[#*`>\[\]]+", " ", clean_readme)
+            clean_readme = re.sub(r"\s+", " ", clean_readme).strip()[:1200]
+            stats_line = " | ".join(
+                p for p in [
+                    f"Stars: {stars}" if stars else "",
+                    f"Forks: {forks}" if forks else "",
+                    f"Stack: {lang}" if lang else "",
+                    f"Live: {homepage}" if homepage else "",
+                ] if p
+            )
+            topic_summary = (
+                f"GitHub Repo {canonical_target} ({repo_url}): {desc}\n"
+                + (f"{stats_line}\n" if stats_line else "")
+                + (f"Key Details: {clean_readme}" if clean_readme else "")
+            ).strip()
+        else:
+            source_type = "website"
+            norm_url = normalize_website_url(raw_target)
+            site_info = _WEBSITE_CACHE.get(norm_url)
+            if not site_info:
+                site_info = await fetch_website_research_async(raw_target)
+                _WEBSITE_CACHE[norm_url] = site_info
+                if site_info.get("url"):
+                    _WEBSITE_CACHE[site_info["url"]] = site_info
+            canonical_target = site_info.get("url") or norm_url
+            title = site_info.get("title") or site_info.get("name") or canonical_target
+            domain = site_info.get("domain") or ""
+            desc = site_info.get("description") or ""
+            excerpt = (site_info.get("page_excerpt") or "").strip()[:1200]
+            og_img = await asyncio.to_thread(_extract_og_image_from_url, canonical_target)
+            if og_img.startswith("http"):
+                extra_imgs.append(og_img)
+            if domain:
+                extra_imgs.append(f"https://www.google.com/s2/favicons?domain={domain}&sz=256")
+                if not auto_credit:
+                    auto_credit = domain
+            topic_summary = (
+                f"{title}" + (f" ({domain})" if domain else "") + (f": {desc}" if desc else "") + "\n"
+                + (f"\n{excerpt}" if excerpt else "")
+            ).strip()
+
+        res = await asyncio.to_thread(
+            analyze_news_creator_source,
+            video_path_str=req.video_path,
+            topic_text=topic_summary,
+            credit_handle=auto_credit,
+            watermark_text=req.watermark_text,
+            niche=req.niche,
+            preserve_exact=req.preserve_exact,
+        )
+        merged_imgs: List[str] = []
+        seen_urls = set()
+        for u in [*extra_imgs, *(res.get("suggested_images") or [])]:
+            if u and u not in seen_urls:
+                seen_urls.add(u)
+                merged_imgs.append(u)
+            if len(merged_imgs) >= 8:
+                break
+        res["suggested_images"] = merged_imgs
+        if merged_imgs and not res.get("selected_inset"):
+            res["selected_inset"] = merged_imgs[0]
+        elif extra_imgs and extra_imgs[0]:
+            res["selected_inset"] = extra_imgs[0]
+
+        return {
+            "success": True,
+            "source_type": source_type,
+            "repo_name": canonical_target,
+            "topic_summary": topic_summary,
+            **res,
+        }
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
 
